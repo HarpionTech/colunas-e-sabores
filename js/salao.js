@@ -53,17 +53,19 @@ const MATERIAIS = {
   so_reflexo: { brilho: [1, 0.43, 0.1, 2.6], lados: true },
 };
 
+const TREME = " float treme( vec2 p ) { float f = dot( p, vec2( 11.3, 17.9 ) ); return 0.9 + 0.1 * sin( uHora * 7.3 + f ) * sin( uHora * 3.1 + f * 2.7 ) + 0.06 * sin( uHora * 13.7 + f * 4.1 ); }";
+
 const PONTOS = [
   { p: [0, -7.4, 1.5], a: [0, 0, 1.5], entrada: true },
   { p: [0, -3.45, 1.3], a: [0, 3, 1.24], h: 0.6 },
   { p: [-0.3, 0.4, 1.55], a: [0, 5.6, 1.12], h: 0.66 },
   { p: [-0.55, 2.7, 1.66], a: [0.06, 6.4, 0.92], h: 0.643, lado: 0.2 },
   { p: [-1.25, 3.85, 1.32], a: [-0.1, 5.15, 0.86], h: 0.45, lado: 0.24 },
-  { p: [-2.15, 4.6, 1.45], a: [-0.2, 7.6, 1.9], h: 0.72 },
-  { p: [-2.45, 6, 1.5], a: [-0.25, 10.6, 3.9], h: 0.92 },
-  { p: [-2.55, 12, 1.6], a: [-0.9, 21, 2.3], h: 0.78 },
-  { p: [-1.7, 17.2, 1.62], a: [-0.1, 25, 2.2], h: 0.7, lado: 0.12 },
-  { p: [0, 19.7, 1.62], a: [0, 25, 2.18], h: 0.667, lado: 0.22 },
+  { p: [-2.1, 5.1, 1.48], a: [-0.45, 9.6, 1.3], h: 0.62, lado: 0.1 },
+  { p: [-2.4, 8.4, 1.58], a: [-0.5, 16.4, 1.52], h: 0.72 },
+  { p: [-2.3, 13.2, 1.62], a: [-0.3, 22.4, 1.74], h: 0.72 },
+  { p: [-1.5, 17.3, 1.62], a: [-0.08, 25, 2.02], h: 0.69, lado: 0.12 },
+  { p: [0, 19.7, 1.62], a: [0, 25, 2.18], h: 0.667, lado: 0.22, sobe: 0.21 },
 ];
 
 T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace(
@@ -194,6 +196,7 @@ export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
     mEspelho: { value: new T.Matrix4() },
     uNitidez: { value: 260 },
     uAbre: { value: 1 },
+    uHora: { value: 0 },
     tFechada: { value: null },
     uFechada: { value: 0 },
   };
@@ -264,8 +267,19 @@ export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
     if (d.brilho) {
       const [r, g, b, f] = d.brilho;
       m = new T.MeshBasicMaterial({ color: new T.Color().setRGB(r * f, g * f, b * f), side: d.lados ? T.DoubleSide : T.FrontSide });
-      m.onBeforeCompile = (s) => { s.uniforms.curva = comum.curva; };
-      m.customProgramCacheKey = () => "brilho";
+      const treme = nome === "chama";
+      m.onBeforeCompile = (s) => {
+        s.uniforms.curva = comum.curva;
+        if (!treme) return;
+        s.uniforms.uHora = comum.uHora;
+        s.vertexShader = s.vertexShader
+          .replace("#include <common>", "#include <common>\nuniform float uHora; varying float vTreme;" + TREME)
+          .replace("#include <project_vertex>", "#include <project_vertex>\nvTreme = treme( ( modelMatrix * vec4( transformed, 1.0 ) ).xz );");
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\nvarying float vTreme;")
+          .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vTreme;");
+      };
+      m.customProgramCacheKey = () => (treme ? "chama" : "brilho");
     } else {
       const fisico = d.ior || d.verniz;
       const o = { roughness: d.r ?? 1, metalness: d.m ?? 0, side: d.lados ? T.DoubleSide : T.FrontSide };
@@ -383,8 +397,8 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   geoHalo.setAttribute("tam", new T.Float32BufferAttribute(tam, 1));
   const halo = new T.Points(geoHalo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
-    uniforms: { uPx: { value: 1 }, uForca: { value: 0.2 } },
-    vertexShader: "attribute float tam; uniform float uPx; varying float vF; void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * v; float d = max( -v.z, 0.4 ); gl_PointSize = clamp( tam * 0.34 * uPx / d, 2.0, 420.0 ); vF = smoothstep( 0.35, 1.2, d ); }",
+    uniforms: { uPx: { value: 1 }, uForca: { value: 0.2 }, uHora: comum.uHora },
+    vertexShader: "attribute float tam; uniform float uPx; uniform float uHora; varying float vF;" + TREME + " void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * v; float d = max( -v.z, 0.4 ); gl_PointSize = clamp( tam * 0.34 * uPx / d, 2.0, 420.0 ); vF = smoothstep( 0.35, 1.2, d ) * treme( position.xz ); }",
     fragmentShader: "uniform float uForca; varying float vF; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; float a = pow( max( 1.0 - r, 0.0 ), 2.6 ); gl_FragColor = vec4( vec3( 1.0, 0.62, 0.24 ) * a * uForca * vF, 1.0 ); }",
   }));
   halo.renderOrder = 3;
@@ -399,7 +413,7 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
     comum.uAbre.value = k;
     for (const { o, s, base } of folhas) {
       giro.makeRotationY(s * (1 - k) * 1.52716);
-      o.matrix.makeTranslation(s * 1.245, 0, -0.02).multiply(giro).multiply(vai.makeTranslation(s * -1.245, 0, 0.02)).multiply(base);
+      o.matrix.makeTranslation(s * 1.245, 0, -0.0575).multiply(giro).multiply(vai.makeTranslation(s * -1.245, 0, 0.0575)).multiply(base);
       o.matrixWorldNeedsUpdate = true;
     }
   };
@@ -475,7 +489,8 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
     }
     const [h, v] = abertura(i, prop);
     const d = (PONTOS[i].lado ?? 0) * h * Math.min(Math.max((prop - 1.15) / 0.35, 0), 1);
-    return [-h - d, h - d, v, -v];
+    const e = (PONTOS[i].sobe ?? 0) * v * Math.min(Math.max((1 - prop) / 0.3, 0), 1);
+    return [-h - d, h - d, v - e, -v - e];
   };
   const abertura = (i, prop) => {
     const h = PONTOS[i].h;
@@ -539,12 +554,14 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
     cristais.forEach((o) => { o.visible = true; });
   };
 
-  const desenha = () => {
+  const desenha = (parado = false) => {
     if (perdido) return 0;
-    abrePortas(estado.abre);
-    posiciona();
     gl.info.autoReset = false; gl.info.reset();
-    refletePiso();
+    if (!parado) {
+      abrePortas(estado.abre);
+      posiciona();
+      refletePiso();
+    }
     gl.render(cena, camera);
     estado.sujo = false;
     return gl.info.render.triangles;

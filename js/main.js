@@ -311,7 +311,7 @@ const CONFIG = {
     const toque = window.matchMedia("(pointer: coarse)").matches;
     const camera = { s: 0, abre: 0, px: 0, py: 0 };
     const NOMES = ["entrada", "mesa", "pratos", "data"];
-    let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0;
+    let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0, chama = 0;
     let parada = 0, anda = null, andaAte = 0, pendente = 0, mestra = null, comeca = null;
     gsap.ticker.lagSmoothing(400, 33);
 
@@ -517,7 +517,16 @@ const CONFIG = {
       if (!salao3d || !naTela || document.hidden) return;
       const e = salao3d.estado;
       if (e.s !== camera.s || e.abre !== camera.abre || e.px !== camera.px || e.py !== camera.py) sujo = true;
-      if (!sujo) { seguidos = 0; return; }
+      if (!sujo) {
+        seguidos = 0;
+        if (!toque && camera.abre > 0.5 && t - chama > 0.066) {
+          chama = t;
+          salao3d.comum.uHora.value = t;
+          salao3d.desenha(true);
+        }
+        return;
+      }
+      salao3d.comum.uHora.value = t;
       Object.assign(e, camera);
       salao3d.desenha();
       sujo = false;
@@ -558,7 +567,7 @@ const CONFIG = {
     const carrega = async () => {
       limite = setTimeout(desiste, 20000);
       try {
-        const { criaSalao } = await import("./salao.js?v=2");
+        const { criaSalao } = await import("./salao.js?v=3");
         salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
         tela.addEventListener("salao-perdido", desiste, { once: true });
         mede();
@@ -584,7 +593,7 @@ const CONFIG = {
       }
     };
     entrada.timeScale(1.25);
-    aoCarregar(() => ["js/salao.js?v=2", "js/vendor/three-salao.min.js", "assets/3d/salao.glb", "assets/3d/luz_frente_f.webp", "assets/3d/luz_moveis.webp"].forEach((href) => {
+    aoCarregar(() => ["js/salao.js?v=3", "js/vendor/three-salao.min.js", "assets/3d/salao.glb", "assets/3d/luz_frente_f.webp", "assets/3d/luz_moveis.webp"].forEach((href) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
     }));
     let pediu = false;
