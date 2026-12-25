@@ -172,11 +172,13 @@ const CONFIG = {
 
   gsap.to(brilho, { opacity: 0.82, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
 
-  const avanco = gsap.timeline({
-    scrollTrigger: { trigger: "[data-abertura]", start: "top top", end: "bottom bottom", scrub: 0.8, invalidateOnRefresh: true },
-  });
   const camada = document.querySelector("[data-camada]");
-  avanco
+  const usaSalao = podeSalao();
+  doc.classList.toggle("tem-salao", usaSalao);
+
+  const avancaFoto = () => gsap.timeline({
+    scrollTrigger: { trigger: "[data-abertura]", start: "top top", end: "bottom bottom", scrub: 0.8, invalidateOnRefresh: true },
+  })
     .fromTo(camada,
       { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13 },
       { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.5, ease: "power1.inOut", duration: 0.7 }, 0)
@@ -197,11 +199,14 @@ const CONFIG = {
   }
 
   const poeira = iniciaPoeira(document.querySelector("[data-poeira]"));
+  const passeio = usaSalao ? iniciaPasseio() : null;
+  if (!usaSalao) avancaFoto();
 
   const palcoAbertura = document.querySelector(".abertura__palco");
   const mostraAbertura = (on) => {
     palcoAbertura.style.visibility = on ? "" : "hidden";
     poeira(on);
+    passeio?.visivel(on);
   };
   ScrollTrigger.create({
     trigger: "[data-cenas]", start: "top top",
@@ -280,6 +285,196 @@ const CONFIG = {
   });
 
   window.addEventListener("load", () => ScrollTrigger.refresh());
+
+  function podeSalao() {
+    const rede = navigator.connection;
+    if (!lenis || rede?.saveData || /2g|3g/.test(rede?.effectiveType || "")) return false;
+    if ((navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) < 4) return false;
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  }
+
+  function iniciaPasseio() {
+    const abertura = document.querySelector("[data-abertura]");
+    const tela = document.querySelector("[data-tres]");
+    const toque = window.matchMedia("(pointer: coarse)").matches;
+    const camera = { u: 0, px: 0, py: 0 };
+    let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0;
+
+    const marcos = { entrada: 0, mesa: 1.08, pratos: 1.92, data: 3.4 };
+    const linha = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: { trigger: abertura, start: "top top", end: () => `+=${abertura.offsetHeight - window.innerHeight * 2}`, scrub: 0.8, invalidateOnRefresh: true, onUpdate: () => marca() },
+    });
+    linha
+      .fromTo(camada,
+        { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13 },
+        { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.5, ease: "power1.inOut", duration: 0.8 }, 0)
+      .fromTo(cena, { scale: 1 }, { scale: () => (window.innerWidth < window.innerHeight ? 2.1 : 1.6), ease: "sine.out", duration: 1, immediateRender: false }, 0)
+      .to(conteudo, { y: "-=70", ease: "power1.in", duration: 0.3 }, 0)
+      .fromTo(conteudo, { autoAlpha: 1 }, { autoAlpha: 0, ease: "power1.in", duration: 0.3, immediateRender: false }, 0)
+      .fromTo(".abertura__rolagem, .trilho", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.14, immediateRender: false }, 0)
+      .to("[data-scrim]", { opacity: 0.4, duration: 0.4 }, 0.1)
+      .fromTo("[data-camada] [data-brilho]", { scale: 1 }, { scale: 0.4, autoAlpha: 0, duration: 0.2, immediateRender: false }, 0)
+      .to(camera, { u: 3, ease: "sine.inOut", duration: 0.95 }, 0)
+      .to(camera, { u: 3.12, duration: 0.3 }, 0.95)
+      .to(camera, { u: 4, ease: "sine.inOut", duration: 0.55 }, 1.25)
+      .to(camera, { u: 4.1, duration: 0.3 }, 1.8)
+      .to(camera, { u: 9, ease: "sine.inOut", duration: 1.1 }, 2.1)
+      .fromTo(".roteiro, .paradas__nota", { opacity: 0.01 }, { opacity: 1, duration: 0.16 }, 0.3)
+      .fromTo(".parada--mesa", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.18 }, 0.78)
+      .to(".parada--mesa", { opacity: 0.01, y: -20, ease: "power1.in", duration: 0.12 }, 1.27)
+      .fromTo(".parada--pratos", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.18 }, 1.62)
+      .to(".parada--pratos", { opacity: 0.01, y: -20, ease: "power1.in", duration: 0.12 }, 2.12)
+      .fromTo(".parada--data", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.2 }, 2.86)
+      .to({}, { duration: 0.2 }, 3.2);
+
+    const legendas = [...document.querySelectorAll(".parada, .roteiro")];
+    const ativa = () => legendas.forEach((el) => {
+      const some = Number(gsap.getProperty(el, "opacity")) < 0.4;
+      if (el.inert !== some) el.inert = some;
+    });
+    linha.eventCallback("onUpdate", ativa);
+    ativa();
+
+    const botoes = [...document.querySelectorAll("[data-ir]")];
+    let atual = "";
+    function marca() {
+      const t = linha.scrollTrigger.progress * linha.duration();
+      const agora = t < 0.55 ? "entrada" : t < 1.42 ? "mesa" : t < 2.45 ? "pratos" : "data";
+      if (agora === atual) return;
+      atual = agora;
+      botoes.forEach((b) => (b.dataset.ir === agora ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    }
+    marca();
+    const posicao = (nome) => {
+      const g = linha.scrollTrigger;
+      return g.start + (g.end - g.start) * Math.min(marcos[nome] / linha.duration(), 1);
+    };
+    botoes.forEach((b) => b.addEventListener("click", () => lenis.scrollTo(posicao(b.dataset.ir), { duration: 1.8 })));
+    document.querySelector(".abertura__rolagem").addEventListener("click", (e) => {
+      if (acabou) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      lenis.scrollTo(posicao("mesa"), { duration: 2.2 });
+    }, true);
+
+    const agenda = document.querySelector("[data-agenda]");
+    const nota = agenda.querySelector("[data-agenda-nota]");
+    const textoNota = nota.textContent;
+    const pedido = document.querySelector("[data-pedido]");
+    agenda.data.min = pedido.data.min;
+    agenda.addEventListener("input", (e) => {
+      e.target.removeAttribute("aria-invalid");
+      nota.textContent = textoNota;
+      nota.classList.remove("is-erro");
+    });
+    agenda.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const falhas = [];
+      if (!agenda.data.value || agenda.data.value < agenda.data.min) falhas.push([agenda.data, "Informe uma data a partir de hoje."]);
+      const n = Number(agenda.pessoas.value);
+      if (!(n >= 10 && n <= 2000)) falhas.push([agenda.pessoas, "Informe a partir de 10 pessoas."]);
+      if (falhas.length) {
+        falhas.forEach(([campo]) => campo.setAttribute("aria-invalid", "true"));
+        nota.textContent = falhas.map(([, texto]) => texto).join(" ");
+        nota.classList.add("is-erro");
+        falhas[0][0].focus({ preventScroll: true });
+        return;
+      }
+      for (const nome of ["data", "pessoas"]) {
+        pedido[nome].value = agenda[nome].value;
+        pedido[nome].dispatchEvent(new Event("input", { bubbles: true }));
+        pedido[nome].dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      document.querySelector(".topo__cta").click();
+    });
+
+    const mede = () => {
+      if (!salao3d) return;
+      const l = tela.clientWidth, a = tela.clientHeight;
+      salao3d.mede(l, a, salao3d.estado.dpr);
+      const q = salao.offsetWidth;
+      salao3d.estado.quadro = {
+        x: l / 2 - q / 2,
+        y: -0.02 * a - Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13,
+        l: q, a: q * 1.5,
+      };
+      sujo = true;
+    };
+
+    const quadro = (t, passou) => {
+      if (!salao3d || !naTela || document.hidden) return;
+      const e = salao3d.estado;
+      if (e.u !== camera.u || e.px !== camera.px || e.py !== camera.py) sujo = true;
+      if (!sujo) { seguidos = 0; return; }
+      Object.assign(e, camera);
+      salao3d.desenha();
+      sujo = false;
+      seguidos += 1;
+      if (seguidos < 20) return;
+      lentos = lentos * 0.94 + Math.min(passou, 60) * 0.06;
+      if (lentos > 24 && e.dpr > 0.8) {
+        salao3d.mede(e.l, e.a, Math.max(0.8, e.dpr * 0.85));
+        salao3d.desenha();
+        lentos = 16;
+        seguidos = 0;
+      }
+    };
+
+    const desiste = () => {
+      if (acabou) return;
+      acabou = true;
+      const y = window.scrollY, antes = abertura.offsetHeight;
+      doc.classList.remove("tem-salao", "salao-pronto");
+      const encolheu = antes - abertura.offsetHeight;
+      linha.scrollTrigger.kill();
+      linha.pause(0).kill();
+      gsap.ticker.remove(quadro);
+      window.removeEventListener("resize", mede);
+      salao3d = null;
+      avancaFoto();
+      ScrollTrigger.refresh();
+      lenis.scrollTo(y > antes - window.innerHeight * 2 ? y - encolheu : Math.min(y, window.innerHeight * 0.6), { immediate: true });
+    };
+
+    const carrega = async () => {
+      try {
+        const { criaSalao } = await import("./salao.js?v=1");
+        salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
+        tela.addEventListener("salao-perdido", desiste, { once: true });
+        mede();
+        const ms = await salao3d.prova();
+        if (ms > 45) { salao3d.descarta(); throw new Error("aparelho lento para a cena"); }
+        if (ms > 22) salao3d.estado.dpr = Math.max(0.8, salao3d.estado.dpr * 0.8);
+        mede();
+        window.addEventListener("resize", mede);
+        Object.assign(salao3d.estado, camera);
+        salao3d.desenha();
+        gsap.ticker.add(quadro);
+        requestAnimationFrame(() => doc.classList.add("salao-pronto"));
+      } catch (erro) {
+        console.warn("Salão 3D indisponível, a página segue com a foto.", erro);
+        desiste();
+      }
+    };
+    const agendaCarga = () => ("requestIdleCallback" in window ? requestIdleCallback(carrega, { timeout: 1500 }) : setTimeout(carrega, 300));
+    if (document.readyState === "complete") agendaCarga();
+    else window.addEventListener("load", agendaCarga, { once: true });
+
+    if (!toque) {
+      const px = gsap.quickTo(camera, "px", { duration: 1.4, ease: "power3.out" });
+      const py = gsap.quickTo(camera, "py", { duration: 1.4, ease: "power3.out" });
+      abertura.addEventListener("pointermove", (e) => {
+        px(e.clientX / window.innerWidth - 0.5);
+        py(0.5 - e.clientY / window.innerHeight);
+      });
+    }
+
+    return { visivel(on) { naTela = on; sujo = on; } };
+  }
 
   function iniciaPoeira(canvas) {
     const ctx = canvas.getContext("2d");

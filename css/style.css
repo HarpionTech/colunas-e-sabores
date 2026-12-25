@@ -187,6 +187,8 @@ em { font-style: italic; }
   background: radial-gradient(closest-side, rgb(255 214 140 / 0.38), rgb(255 190 100 / 0.12) 45%, transparent 72%);
   mix-blend-mode: screen; pointer-events: none;
 }
+.abertura__tres { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; visibility: hidden; transition: opacity 900ms ease; pointer-events: none; }
+.salao-pronto .abertura__tres { opacity: 1; visibility: visible; }
 .abertura__poeira { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: screen; }
 .abertura__scrim {
   position: absolute; inset: 0; pointer-events: none;
@@ -250,6 +252,45 @@ em { font-style: italic; }
 @media (hover: hover) and (pointer: fine) {
   .abertura__rolagem:hover .abertura__circulo { background: var(--ouro); color: var(--fundo); }
 }
+
+.tem-salao .abertura { height: 520vh; height: 520svh; }
+.paradas { display: none; }
+.tem-salao .paradas { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.parada {
+  position: absolute; left: max(var(--gutter), calc(50% - var(--largura) / 2)); bottom: clamp(104px, 15vh, 150px);
+  width: min(430px, 100% - 2 * var(--gutter));
+  opacity: 0; will-change: opacity, transform; pointer-events: auto;
+}
+.parada::before {
+  content: ""; position: absolute; z-index: -1; inset: -110px -190px -200px -480px; pointer-events: none;
+  background: radial-gradient(closest-side, rgb(10 8 5 / 0.86), rgb(10 8 5 / 0.66) 45%, transparent);
+}
+.parada__titulo { font-size: clamp(2rem, 3.5vw, 3.1rem); line-height: 1.06; letter-spacing: -0.01em; color: var(--marfim); text-wrap: balance; text-shadow: 0 2px 18px rgb(0 0 0 / 0.6); }
+.parada__texto { margin-top: 14px; max-width: 40ch; color: var(--marfim-2); text-shadow: 0 1px 10px rgb(0 0 0 / 0.8); }
+.parada .btn--linha { margin-top: 22px; background: rgb(17 17 14 / 0.62); }
+.agenda { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; margin-top: 20px; }
+.agenda label { display: block; margin-bottom: 6px; color: var(--marfim-2); font-size: 0.9rem; }
+.agenda input {
+  width: 100%; height: 50px; padding: 10px 12px; font: inherit; color: var(--marfim); color-scheme: dark;
+  background: rgb(12 11 8 / 0.82); border: 1px solid rgb(214 170 85 / 0.5); border-radius: 4px;
+  transition: border-color 200ms var(--ease-out);
+}
+.agenda input:focus-visible { border-color: var(--ouro-claro); outline-offset: 2px; }
+.agenda input[aria-invalid="true"] { border-color: var(--erro); }
+.agenda .btn { grid-column: 1 / -1; }
+.agenda__nota { grid-column: 1 / -1; color: var(--marfim-2); font-size: 0.875rem; }
+.agenda__nota.is-erro { color: var(--erro); }
+.roteiro { position: absolute; left: 50%; bottom: clamp(20px, 4vh, 40px); display: flex; transform: translateX(-50%); pointer-events: auto; opacity: 0; will-change: opacity; }
+.roteiro button {
+  position: relative; min-height: 44px; padding: 8px 20px 10px; border: 0; background: none; cursor: pointer;
+  color: var(--marfim-2); font: 400 0.92rem/1.2 var(--fonte-corpo); white-space: nowrap; text-shadow: 0 1px 8px rgb(0 0 0 / 0.95);
+  transition: color 200ms var(--ease-out);
+}
+.roteiro button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 1px; background: rgb(243 235 221 / 0.3); transition: background-color 250ms var(--ease-out), box-shadow 250ms var(--ease-out); }
+.roteiro button[aria-current="step"] { color: var(--ouro-claro); }
+.roteiro button[aria-current="step"]::after { background: var(--ouro); box-shadow: 0 1px 0 var(--ouro); }
+@media (hover: hover) and (pointer: fine) { .roteiro button:hover { color: var(--ouro-claro); } }
+.paradas__nota { position: absolute; right: var(--gutter); bottom: clamp(30px, 5vh, 52px); color: var(--marfim-2); font-size: 0.8125rem; text-shadow: 0 1px 8px rgb(0 0 0 / 0.95); opacity: 0; will-change: opacity; }
 
 .fundo-salao { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #1a120b; }
 .fundo-salao__parede { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
@@ -657,6 +698,13 @@ em { font-style: italic; }
   .abertura__acoes { flex-direction: column; gap: 18px; }
   .abertura__titulo { font-size: 2.2rem; }
   .cozinha__inner { padding-top: 64px; }
+  .parada { bottom: 104px; }
+  .parada::before { inset: -90px -60px -160px -60px; background: linear-gradient(transparent, rgb(10 8 5 / 0.78) 34%, rgb(10 8 5 / 0.9)); }
+  .parada__titulo { font-size: 2rem; }
+  .parada__texto { margin-top: 10px; font-size: 1rem; line-height: 1.5; }
+  .roteiro { left: var(--gutter); right: var(--gutter); bottom: max(34px, calc(env(safe-area-inset-bottom) + 26px)); transform: none; }
+  .roteiro button { flex: 1; padding-inline: 4px; font-size: 0.86rem; }
+  .paradas__nota { right: 0; left: 0; bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; font-size: 0.75rem; }
   .galeria { width: 100vw; margin-inline: calc(50% - 50vw); max-width: none; grid-template-columns: 1fr 1fr; gap: 3px; }
   .foto__janela { aspect-ratio: 3 / 5; outline: 0; box-shadow: none; }
   .foto figcaption { padding-inline: 12px; font-size: 0.85rem; }
@@ -683,4 +731,22 @@ em { font-style: italic; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+@media (max-height: 520px) and (min-width: 560px) {
+  :root { --topo-h: 60px; }
+  .trilho, .abertura__circulo { display: none; }
+  .abertura__conteudo { transform: translate(-50%, -44%); }
+  .abertura__titulo { font-size: 2.2rem; }
+  .abertura__apoio { margin-top: 14px; padding-block: 8px; }
+  .abertura__acoes { flex-direction: row; gap: 28px; margin-top: 18px; }
+  .abertura__rolagem { bottom: 12px; }
+  .parada { bottom: 64px; width: min(560px, 100% - 2 * var(--gutter)); }
+  .parada__titulo { font-size: 1.7rem; }
+  .parada__texto { margin-top: 6px; font-size: 0.95rem; }
+  .parada .btn--linha { margin-top: 12px; }
+  .agenda { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: end; gap: 10px 12px; margin-top: 12px; }
+  .agenda .btn { grid-column: auto; min-height: 48px; }
+  .roteiro { bottom: 8px; }
+  .paradas__nota { bottom: 22px; }
 }

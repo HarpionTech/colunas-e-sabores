@@ -100,6 +100,7 @@
             <span class="abertura__brilho" aria-hidden="true" data-brilho></span>
           </div>
         </div>
+        <canvas class="abertura__tres" aria-hidden="true" data-tres></canvas>
         <canvas class="abertura__poeira" aria-hidden="true" data-poeira></canvas>
         <div class="abertura__scrim" aria-hidden="true" data-scrim></div>
 
@@ -124,6 +125,40 @@
           </span>
           <span class="abertura__convite"><em>Entre. A mesa está posta.</em></span>
         </a>
+
+        <div class="paradas" data-paradas>
+          <div class="parada parada--mesa" data-parada="mesa">
+            <h2 class="parada__titulo">A mesa já está posta.</h2>
+            <p class="parada__texto">O buffet chega pronto para servir. Você cuida só de receber os convidados.</p>
+          </div>
+          <div class="parada parada--pratos" data-parada="pratos">
+            <h2 class="parada__titulo">Você escolhe o cardápio.</h2>
+            <p class="parada__texto">Entradas, carnes, acompanhamentos e sobremesas. Os pratos marcados já vão no seu pedido.</p>
+            <a class="btn btn--linha" href="#contato" data-abre-cardapio>Montar o cardápio</a>
+          </div>
+          <div class="parada parada--data" data-parada="data">
+            <h2 class="parada__titulo">Agende o seu encontro.</h2>
+            <form class="agenda" data-agenda novalidate>
+              <div class="agenda__campo">
+                <label for="agenda-data">Data prevista</label>
+                <input id="agenda-data" name="data" type="date" required>
+              </div>
+              <div class="agenda__campo">
+                <label for="agenda-pessoas">Pessoas</label>
+                <input id="agenda-pessoas" name="pessoas" type="number" inputmode="numeric" min="10" max="2000" placeholder="Ex.: 80" required>
+              </div>
+              <button class="btn btn--ouro" type="submit">Continuar</button>
+              <p class="agenda__nota" aria-live="polite" data-agenda-nota>A disponibilidade é confirmada pelo WhatsApp.</p>
+            </form>
+          </div>
+          <nav class="roteiro" aria-label="Passeio pelo salão" data-roteiro>
+            <button type="button" data-ir="entrada">Entrada</button>
+            <button type="button" data-ir="mesa">Mesa</button>
+            <button type="button" data-ir="pratos">Pratos</button>
+            <button type="button" data-ir="data">Sua data</button>
+          </nav>
+          <p class="paradas__nota">Ambiente 3D ilustrativo</p>
+        </div>
       </div>
     </section>
 

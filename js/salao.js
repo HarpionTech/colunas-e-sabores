@@ -1,0 +1,520 @@
+import * as T from "./vendor/three-salao.min.js";
+
+const BASE = new URL("../assets/3d/", import.meta.url).href;
+const VENDOR = new URL("./vendor/", import.meta.url).href;
+const DO_BLENDER = (x, y, z) => new T.Vector3(x, z, -y);
+
+const MATERIAIS = {
+  piso: { cor: "piso_cor", rug: "piso_rug", nor: "piso_nor", forca: 0.1, tinta: [0.62, 0.6, 0.8], ior: 1.6, espelho: true },
+  pedra: { cor: "pedra_cor", nor: "pedra_nor", forca: 0.6, tinta: [0.84, 0.79, 0.88], r: 0.38, dir: 0, amb: 0.7 },
+  madeira: { cor: "madeira_cor", rug: "madeira_rug", nor: "madeira_nor", forca: 0.35, tinta: [0.8, 0.6, 0.52], verniz: 0.5, vr: 0.16, dir: 0.036, amb: 0.93 },
+  madeira_porta: { cor: "madeira_cor", nor: "madeira_nor", forca: 0.35, tinta: [1, 0.6, 0.44], r: 0.42, ior: 1.32, porta: true, dir: 0.22, amb: 0.5 },
+  parede: { cor: "parede_cor", nor: "parede_nor", forca: 0.4, tinta: [0.62, 0.56, 0.52], r: 0.62, dir: 0.3, amb: 0.5 },
+  parede_escura: { cor: "parede_cor", tinta: [0.42, 0.36, 0.32], r: 0.6 },
+  teto: { cor: "parede_cor", tinta: [0.5, 0.44, 0.4], r: 0.55, dir: 0, amb: 1.3 },
+  tecido_mesa: { cor: "linho_cor", nor: "linho_nor", forca: 0.5, tinta: [1, 0.94, 0.86], r: 0.85, dir: 0, amb: 0.7 },
+  estofado: { tinta: [0.44, 0.35, 0.24], r: 0.9, dir: 0.7, amb: 1 },
+  ouro: { tinta: [1, 0.62, 0.24], m: 1, r: 0.27, luz: [1, 0.44, 0.1, 0.035], porta: true, dir: 0.12, amb: 0.3 },
+  ouro_emb: { tinta: [1, 0.64, 0.24], m: 0.9, r: 0.36, luz: [1, 0.44, 0.07, 0.1], porta: true, dir: 0.17, amb: 0.6 },
+  ouro_velho: { tinta: [0.93, 0.55, 0.2], m: 1, r: 0.32, dir: 0, amb: 1.8 },
+  prata: { tinta: [0.8, 0.66, 0.5], m: 1, r: 0.2, dir: 0.012, amb: 0.9, cheio: true },
+  porcelana: { tinta: [0.86, 0.83, 0.77], r: 0.13, dir: 0.17, amb: 0.2 },
+  cera: { tinta: [0.93, 0.86, 0.72], r: 0.45, luz: [1, 0.55, 0.2, 0.12] },
+  cera_v: { tinta: [0.9, 0.6, 0.08], r: 0.5, luz: [1, 0.46, 0.03, 0.16] },
+  ambar: { tinta: [0.95, 0.46, 0.02], r: 0.1, luz: [1, 0.42, 0.02, 0.05] },
+  petala: { tinta: [0.96, 0.94, 0.86], r: 0.45, lados: true },
+  estame: { tinta: [0.55, 0.2, 0.03], r: 0.7 },
+  miolo: { tinta: [0.45, 0.58, 0.18], r: 0.6 },
+  folha: { tinta: [0.06, 0.15, 0.03], r: 0.62, lados: true },
+  folha_clara: { tinta: [0.15, 0.27, 0.06], r: 0.6, lados: true },
+  caule: { tinta: [0.09, 0.055, 0.03], r: 0.7 },
+  vaso: { tinta: [0.035, 0.028, 0.022], r: 0.35 },
+  com_gratinado: { cor: "com_gratinado", r: 0.3 },
+  com_salada: { cor: "com_salada", r: 0.45 },
+  com_creme: { cor: "com_creme", r: 0.2 },
+  com_molho: { cor: "com_molho", r: 0.16 },
+  com_palha: { cor: "com_palha", r: 0.45 },
+  carne: { cor: "carne_cor", tinta: [0.62, 0.5, 0.46], r: 0.24 },
+  crosta: { tinta: [0.045, 0.017, 0.007], r: 0.26 },
+  jus: { tinta: [0.2, 0.065, 0.02], r: 0.08 },
+  pao: { cor: "pao_cor", r: 0.28 },
+  tomate: { tinta: [0.36, 0.01, 0.006], r: 0.08 },
+  uva: { tinta: [0.13, 0.018, 0.045], r: 0.2 },
+  uva_v: { tinta: [0.36, 0.44, 0.1], r: 0.2 },
+  alecrim: { tinta: [0.055, 0.115, 0.035], r: 0.6 },
+  creme_c: { tinta: [0.92, 0.86, 0.72], r: 0.35 },
+  salmao: { tinta: [0.88, 0.27, 0.12], r: 0.2 },
+  vidro: { tinta: [0, 0, 0], r: 0.06, vidro: 0.09, dir: 0.03, amb: 0.55 },
+  cristal: { tinta: [0, 0, 0], r: 0.06, vidro: 0.16, luz: [1, 0.47, 0.09, 0.5] },
+  cristal_b: { tinta: [0, 0, 0], r: 0.08, vidro: 0.3, luz: [1, 0.5, 0.1, 1.5] },
+  led: { brilho: [1, 0.45, 0.1, 6] },
+  chama: { brilho: [1, 0.5, 0.12, 9] },
+  luzinha: { brilho: [1, 0.45, 0.09, 3] },
+  so_reflexo: { brilho: [1, 0.43, 0.1, 2.6], lados: true },
+};
+
+const PONTOS = [
+  { p: [0, -5.33, 1.23], a: [0, 0, 1.23] },
+  { p: [0, -3.45, 1.3], a: [0, 3, 1.24], h: 0.6 },
+  { p: [-0.3, 0.4, 1.55], a: [0, 5.6, 1.12], h: 0.66 },
+  { p: [-0.55, 2.7, 1.66], a: [0.06, 6.4, 0.92], h: 0.643 },
+  { p: [-1.25, 3.85, 1.32], a: [-0.1, 5.15, 0.86], h: 0.45 },
+  { p: [-2.15, 4.6, 1.45], a: [-0.2, 7.6, 1.9], h: 0.72 },
+  { p: [-2.45, 6, 1.5], a: [-0.25, 10.6, 3.9], h: 0.92 },
+  { p: [-2.55, 12, 1.6], a: [-0.9, 21, 2.3], h: 0.78 },
+  { p: [-1.7, 17.2, 1.62], a: [-0.1, 25, 2.2], h: 0.7 },
+  { p: [0, 19.7, 1.62], a: [0, 25, 2.18], h: 0.667 },
+];
+
+T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragment.replace(
+  "vec3 CustomToneMapping( vec3 color ) { return color; }",
+  `uniform highp sampler3D curva;
+vec3 CustomToneMapping( vec3 color ) {
+  vec3 u = clamp( ( log2( max( color, vec3( 1e-6 ) ) ) + 12.0 ) / 17.0, 0.0, 1.0 );
+  vec3 s = texture( curva, u * ( 31.0 / 32.0 ) + 0.5 / 32.0 ).rgb;
+  return mix( s / 12.92, pow( ( s + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), s ) );
+}`,
+);
+
+const LUZ_ASSADA = `
+#if defined( RE_IndirectDiffuse )
+  #ifdef USE_LIGHTMAP
+    vec3 luzAqui = texture2D( lightMap, vLightMapUv ).rgb;
+    luzAqui = luzAqui * luzAqui * luzAqui * lightMapIntensity;
+  #else
+    vec3 luzAqui = vLuz;
+  #endif
+  irradiance += luzAqui;
+#endif
+#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
+  #ifdef ESPELHO
+    radiance += espelho( geometryNormal, material.roughness );
+  #else
+    #ifdef CHEIO
+      float sombra = 1.0;
+    #else
+      float sombra = smoothstep( 0.0, uMeia, dot( luzAqui, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+    #endif
+    radiance += reflexo( geometryViewDir, geometryNormal, material.roughness ) * mix( uPiso, 1.0, sombra );
+    vec3 direta = luzAqui * RECIPROCAL_PI * uDireta;
+    radiance += direta;
+    #ifdef USE_CLEARCOAT
+      clearcoatRadiance += reflexo( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ) * mix( uPiso, 1.0, sombra ) + direta;
+    #endif
+  #endif
+#endif
+`;
+
+const FUNCOES = `
+varying vec3 vLuz;
+varying vec3 vMundo;
+uniform float uMeia;
+uniform float uPiso;
+uniform float uDireta;
+#ifdef ESPELHO
+  uniform sampler2D tEspelho;
+  uniform mat4 mEspelho;
+  uniform float uNitidez;
+#endif
+`;
+
+const REFLEXO = `
+#ifdef USE_ENVMAP
+vec3 reflexo( const in vec3 v, const in vec3 n, const in float r ) {
+  vec3 d = reflect( - v, n );
+  d = normalize( mix( d, n, pow4( r ) ) );
+  d = transformDirectionByInverseViewMatrix( d, viewMatrix );
+  vec3 meio = uCaixaMax * 0.5 + uCaixaMin * 0.5;
+  vec3 s = 1.0 / ( abs( d ) + 1e-4 ) * sign( d + 1e-6 );
+  vec3 a = ( uCaixaMax - vMundo ) * s;
+  vec3 b = ( uCaixaMin - vMundo ) * s;
+  vec3 m = max( a, b );
+  float k = max( min( min( m.x, m.y ), m.z ), 0.0 );
+  vec3 c = vMundo + d * k - uSonda;
+  return textureLod( envMap, normalize( c ), roughnessToMip( r ) ).rgb * envMapIntensity;
+}
+#endif
+#ifdef ESPELHO
+vec3 espelho( const in vec3 n, const in float r ) {
+  vec4 q = mEspelho * vec4( vMundo, 1.0 );
+  vec2 uv = q.xy / q.w;
+  vec3 w = transformDirectionByInverseViewMatrix( n, viewMatrix );
+  uv += w.xz * vec2( 0.55, 0.9 ) / max( q.w, 0.6 );
+  float a = r * r;
+  float lod = clamp( log2( 1.0 + a * uNitidez ), 0.0, 5.0 );
+  float passo = a * 0.62;
+  vec3 s = vec3( 0.0 );
+  s += textureLod( tEspelho, uv, lod ).rgb * 0.34;
+  s += textureLod( tEspelho, uv + vec2( 0.0, passo ), lod ).rgb * 0.22;
+  s += textureLod( tEspelho, uv - vec2( 0.0, passo ), lod ).rgb * 0.22;
+  s += textureLod( tEspelho, uv + vec2( 0.0, passo * 2.2 ), lod + 0.6 ).rgb * 0.11;
+  s += textureLod( tEspelho, uv - vec2( 0.0, passo * 2.2 ), lod + 0.6 ).rgb * 0.11;
+  return s;
+}
+#endif
+`;
+
+const carregaImagem = async (nome) => {
+  const r = await fetch(BASE + nome);
+  if (!r.ok) throw new Error(nome + " " + r.status);
+  return createImageBitmap(await r.blob(), { imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+};
+
+export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
+  const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false });
+  gl.toneMapping = T.CustomToneMapping;
+  gl.setClearColor(0x11110e, 1);
+  let perdido = false;
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; canvas.dispatchEvent(new Event("salao-perdido")); });
+
+  const cena = new T.Scene();
+  const fundo = new T.Color().setRGB(0.01, 0.006, 0.003);
+  cena.background = null;
+  const camera = new T.PerspectiveCamera(50, 1, 0.08, 60);
+
+  const comum = {
+    curva: { value: null },
+    uCaixaMin: { value: DO_BLENDER(-7.8, 25, 0).set(-7.8, 0, -25) },
+    uCaixaMax: { value: new T.Vector3(7.8, 6.2, 0.2) },
+    uSonda: { value: DO_BLENDER(0, 9, 1.75) },
+    uMeia: { value: 0.5 },
+    uPiso: { value: 0.12 },
+    tEspelho: { value: null },
+    mEspelho: { value: new T.Matrix4() },
+    uNitidez: { value: 260 },
+  };
+
+  const aniso = Math.min(leve ? 4 : 8, gl.capabilities.getMaxAnisotropy());
+  const texturas = new Map();
+  const textura = (nome, cor, repete = true) => {
+    const chave = nome + cor;
+    if (!texturas.has(chave)) {
+      texturas.set(chave, carregaImagem(nome + ".webp").then((img) => {
+        const t = new T.Texture(img);
+        t.flipY = false;
+        t.colorSpace = cor ? T.SRGBColorSpace : T.NoColorSpace;
+        if (repete) { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; }
+        t.needsUpdate = true;
+        return t;
+      }));
+    }
+    return texturas.get(chave);
+  };
+
+  const carregaCurva = async () => {
+    const img = await carregaImagem("curva.png");
+    const c = document.createElement("canvas");
+    c.width = 1024; c.height = 32;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, 1024, 32).data;
+    const v = new Uint8Array(32 * 32 * 32 * 4);
+    for (let b = 0; b < 32; b++) for (let g = 0; g < 32; g++) for (let r = 0; r < 32; r++) {
+      const de = (g * 1024 + b * 32 + r) * 4;
+      const para = ((b * 32 + g) * 32 + r) * 4;
+      v[para] = d[de]; v[para + 1] = d[de + 1]; v[para + 2] = d[de + 2]; v[para + 3] = 255;
+    }
+    const t = new T.Data3DTexture(v, 32, 32, 32);
+    t.format = T.RGBAFormat; t.type = T.UnsignedByteType;
+    t.minFilter = t.magFilter = T.LinearFilter;
+    t.needsUpdate = true;
+    comum.curva.value = t;
+  };
+
+  const draco = new T.DRACOLoader();
+  draco.setDecoderPath({ js: VENDOR + "draco_wasm_wrapper.js", wasm: VENDOR + "draco_decoder.wasm" });
+  const [gltf, info] = await Promise.all([
+    new T.GLTFLoader().setDRACOLoader(draco).loadAsync(BASE + "salao.glb"),
+    fetch(BASE + "salao.json").then((r) => r.json()),
+    carregaCurva(),
+  ]);
+  draco.dispose();
+
+  const materiais = new Map();
+  const pedidos = new Map();
+  const material = (nome, luzMapa) => {
+    const chave = nome + "|" + (luzMapa || "");
+    if (!pedidos.has(chave)) pedidos.set(chave, criaMaterial(nome, luzMapa, chave));
+    return pedidos.get(chave);
+  };
+  const criaMaterial = async (nome, luzMapa, chave) => {
+    const d = MATERIAIS[nome];
+    if (!d) throw new Error("material sem receita: " + nome);
+    let m;
+    if (d.brilho) {
+      const [r, g, b, f] = d.brilho;
+      m = new T.MeshBasicMaterial({ color: new T.Color().setRGB(r * f, g * f, b * f), side: d.lados ? T.DoubleSide : T.FrontSide });
+      m.onBeforeCompile = (s) => { s.uniforms.curva = comum.curva; };
+      m.customProgramCacheKey = () => "brilho";
+    } else {
+      const fisico = d.ior || d.verniz;
+      const o = { roughness: d.r ?? 1, metalness: d.m ?? 0, side: d.lados ? T.DoubleSide : T.FrontSide };
+      m = fisico ? new T.MeshPhysicalMaterial(o) : new T.MeshStandardMaterial(o);
+      if (d.ior) m.ior = d.ior;
+      if (d.verniz) { m.clearcoat = d.verniz; m.clearcoatRoughness = d.vr; }
+      if (d.tinta) m.color.setRGB(...d.tinta);
+      if (d.luz) { m.emissive.setRGB(d.luz[0], d.luz[1], d.luz[2]); m.emissiveIntensity = d.luz[3]; }
+      const [cor, rug, nor, lm] = await Promise.all([
+        d.cor && textura(d.cor, true), d.rug && textura(d.rug, false), d.nor && textura(d.nor, false), luzMapa && textura("luz_" + luzMapa, false, false),
+      ]);
+      if (cor) m.map = cor;
+      if (rug) { m.roughnessMap = rug; m.roughness = 1; }
+      if (nor) { m.normalMap = nor; m.normalScale.set(d.forca, -d.forca); }
+      if (lm) { lm.channel = 1; m.lightMap = lm; m.lightMapIntensity = Math.PI * info.atlas[luzMapa]; }
+      if (d.vidro) {
+        m.transparent = true; m.depthWrite = false; m.blending = T.CustomBlending;
+        m.blendEquation = T.AddEquation; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor;
+      }
+      m.userData.direta = { value: d.dir ?? (d.m ? 0.4 : 0.08) };
+      m.envMapIntensity = d.amb ?? 1;
+      if (d.espelho) m.defines = { ...m.defines, ESPELHO: "" };
+      if (d.cheio) m.defines = { ...m.defines, CHEIO: "" };
+      m.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, comum);
+        s.uniforms.uDireta = m.userData.direta;
+        if (!luzMapa) {
+          s.vertexShader = s.vertexShader
+            .replace("#include <common>", "#include <common>\nattribute vec3 luz;\nattribute vec3 tinta;\nvarying vec3 vLuz;\nvarying vec3 vMundo;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLuz = luz * luz * tinta;");
+        } else {
+          s.vertexShader = s.vertexShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vLuz;\nvarying vec3 vMundo;")
+            .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLuz = vec3( 0.0 );");
+        }
+        s.vertexShader = s.vertexShader.replace("#include <project_vertex>", `#include <project_vertex>
+#ifdef USE_INSTANCING
+  vMundo = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+#else
+  vMundo = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+#endif`);
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\n" + FUNCOES + "\nuniform vec3 uCaixaMin;\nuniform vec3 uCaixaMax;\nuniform vec3 uSonda;")
+          .replace("#include <lights_physical_pars_fragment>", "#include <lights_physical_pars_fragment>\n" + REFLEXO)
+          .replace("#include <lights_fragment_maps>", LUZ_ASSADA);
+        if (d.vidro) {
+          s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `float borda = pow( 1.0 - abs( dot( normalize( vViewPosition ), normal ) ), 3.0 );
+gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35, 0.0, 0.8 ) );`);
+        }
+      };
+      m.customProgramCacheKey = () => [d.vidro || 0, luzMapa ? 1 : 0, d.espelho ? 1 : 0].join();
+    }
+    m.name = nome;
+    materiais.set(chave, m);
+    return m;
+  };
+
+  const grupos = new Map();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    let u = o.userData;
+    if (!u.m && o.parent) u = o.parent.userData;
+    const chave = o.geometry.uuid + o.material.name;
+    if (!grupos.has(chave)) grupos.set(chave, { geo: o.geometry, mat: o.material.name, malha: u.m, itens: [] });
+    grupos.get(chave).itens.push({ matriz: o.matrixWorld.clone(), t: u.t || [1, 1, 1], nome: o.name });
+  });
+
+  const pecas = [];
+  await Promise.all([...grupos.values()].map(async ({ geo, mat, malha, itens }) => {
+    const atlas = /^(piso|casca|moveis)__/.exec(malha || "")?.[1];
+    const m = await material(mat, atlas);
+    let o;
+    if (atlas || MATERIAIS[mat].brilho) {
+      if (geo.attributes.color) geo.deleteAttribute("color");
+      if (itens.length === 1) { o = new T.Mesh(geo, m); o.matrixAutoUpdate = false; o.matrix.copy(itens[0].matriz); }
+    } else {
+      const c = geo.attributes.color || new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3);
+      geo.setAttribute("luz", c);
+      geo.deleteAttribute("color");
+      const e = (info.malhas[malha] || 1) * Math.PI;
+      geo.setAttribute("tinta", new T.InstancedBufferAttribute(new Float32Array(itens.flatMap(({ t }) => t.map((x) => x * e))), 3));
+    }
+    if (!o) {
+      o = new T.InstancedMesh(geo, m, itens.length);
+      itens.forEach(({ matriz }, i) => o.setMatrixAt(i, matriz));
+      o.computeBoundingSphere();
+    }
+    o.name = malha + "|" + mat;
+    o.userData.mat = mat;
+    pecas.push(o);
+    cena.add(o);
+  }));
+
+  const so = pecas.filter((o) => o.userData.mat === "so_reflexo");
+  const vidros = pecas.filter((o) => MATERIAIS[o.userData.mat].vidro);
+  const cristais = pecas.filter((o) => o.name.startsWith("lustre_cristais"));
+  const piso = pecas.filter((o) => o.userData.mat === "piso");
+  const miudos = pecas.filter((o) => /^(talher|guardanapo|prato|comida|lr\d)/.test(o.name) || /estame|miolo|alecrim|jus/.test(o.userData.mat));
+  so.forEach((o) => { o.visible = false; });
+  vidros.forEach((o) => { o.renderOrder = 2; });
+
+  const pontos = new Float32Array(info.chamas.flatMap(([, x, y, z]) => [x, z, -y]));
+  const tam = new Float32Array(info.chamas.map(([k]) => ({ lustre: 1.05, arandela: 1.2, votivo: 0.62, vela: 0.95 })[k]));
+  const geoHalo = new T.BufferGeometry();
+  geoHalo.setAttribute("position", new T.Float32BufferAttribute(pontos, 3));
+  geoHalo.setAttribute("tam", new T.Float32BufferAttribute(tam, 1));
+  const halo = new T.Points(geoHalo, new T.ShaderMaterial({
+    transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
+    uniforms: { uPx: { value: 1 }, uForca: { value: 0.2 } },
+    vertexShader: "attribute float tam; uniform float uPx; varying float vF; void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * v; float d = max( -v.z, 0.4 ); gl_PointSize = clamp( tam * 0.34 * uPx / d, 2.0, 420.0 ); vF = smoothstep( 0.35, 1.2, d ); }",
+    fragmentShader: "uniform float uForca; varying float vF; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; float a = pow( max( 1.0 - r, 0.0 ), 2.6 ); gl_FragColor = vec4( vec3( 1.0, 0.62, 0.24 ) * a * uForca * vF, 1.0 ); }",
+  }));
+  halo.renderOrder = 3;
+  cena.add(halo);
+
+  const pmrem = new T.PMREMGenerator(gl);
+  cena.background = fundo;
+  so.forEach((o) => { o.visible = true; });
+  [...vidros, ...cristais, halo].forEach((o) => { o.visible = false; });
+  const vazio = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
+  comum.tEspelho.value = vazio.texture;
+  const ambiente = pmrem.fromScene(cena, 0, 0.1, 60, { size: leve ? 128 : 256, position: comum.uSonda.value });
+  for (const m of materiais.values()) if (m.isMeshStandardMaterial) { m.envMap = ambiente.texture; m.needsUpdate = true; }
+  pmrem.dispose();
+  so.forEach((o) => { o.visible = false; });
+  [...vidros, ...cristais, halo].forEach((o) => { o.visible = true; });
+  gltf.scene.clear();
+
+  const alvoEspelho = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, samples: 0 });
+  comum.tEspelho.value = alvoEspelho.texture;
+  const camE = new T.PerspectiveCamera();
+  const meiaTela = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  const dir = new T.Vector3();
+  const foraDoEspelho = [...piso, ...vidros, ...miudos, halo];
+
+  const curvaP = new T.CatmullRomCurve3(PONTOS.map(({ p }) => DO_BLENDER(...p)), false, "centripetal");
+  const curvaA = new T.CatmullRomCurve3(PONTOS.map(({ a }) => DO_BLENDER(...a)), false, "centripetal");
+  const suave = (x) => x * x * (3 - 2 * x);
+
+  const estado = { u: 0, px: 0, py: 0, quadro: null, l: 1, a: 1, dpr: 1, sujo: true, pose: null };
+  const p = new T.Vector3(), a = new T.Vector3(), lado = new T.Vector3();
+
+  const abertura = (i, prop) => {
+    const h = PONTOS[i].h;
+    const v = h / (16 / 9);
+    if (prop >= 1.5) return prop > 16 / 9 ? [h, h / prop] : [v * prop, v];
+    const alvo = Math.max(v, Math.min(h * 0.62 / prop, 0.86));
+    return [alvo * prop, alvo];
+  };
+
+  const posiciona = () => {
+    const prop = estado.l / estado.a;
+    let l, r, t, b;
+    if (estado.pose) {
+      const c = estado.pose;
+      camera.position.copy(DO_BLENDER(...c.p));
+      camera.quaternion.set(...c.q).premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -Math.PI / 2));
+      const maior = 18 / c.lente;
+      const h = c.prop >= 1 ? maior : maior * c.prop;
+      const v = h / c.prop;
+      const sx = c.shift[0] * 2 * maior, sy = c.shift[1] * 2 * maior;
+      l = -h + sx; r = h + sx; t = v + sy; b = -v + sy;
+    } else {
+      const u = Math.min(Math.max(estado.u, 0), PONTOS.length - 1);
+      const i = Math.min(Math.floor(u), PONTOS.length - 2);
+      const f = u - i;
+      curvaP.getPoint(u / (PONTOS.length - 1), p);
+      curvaA.getPoint(u / (PONTOS.length - 1), a);
+      camera.position.copy(p);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(a);
+      lado.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      const solto = Math.min(u, 1);
+      camera.position.addScaledVector(lado, estado.px * 0.05 * (0.35 + solto));
+      camera.position.y += estado.py * 0.03 * (0.35 + solto);
+      camera.lookAt(a);
+      const borda = (k) => {
+        if (k === 0) {
+          const q = estado.quadro;
+          const V = 18 / 40.4, H = V * (2 / 3), sy = -0.0573 * 2 * V;
+          const x0 = (0 - q.x) / q.l, x1 = (estado.l - q.x) / q.l, y0 = (0 - q.y) / q.a, y1 = (estado.a - q.y) / q.a;
+          return [-H + 2 * H * x0, -H + 2 * H * x1, sy + V - 2 * V * y0, sy + V - 2 * V * y1];
+        }
+        const [h, v] = abertura(k, prop);
+        return [-h, h, v, -v];
+      };
+      const A = borda(i), B = borda(i + 1), s = suave(f);
+      [l, r, t, b] = A.map((x, k) => x + (B[k] - x) * s);
+    }
+    const n = camera.near;
+    camera.projectionMatrix.makePerspective(l * n, r * n, t * n, b * n, n, camera.far, camera.coordinateSystem, camera.reversedDepth);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld(true);
+    halo.material.uniforms.uPx.value = (estado.a * estado.dpr) / (t - b);
+  };
+
+  const refletePiso = () => {
+    camE.position.copy(camera.position); camE.position.y *= -1;
+    camera.getWorldDirection(dir); dir.y *= -1;
+    camE.up.set(0, 1, 0);
+    camE.lookAt(dir.add(camE.position));
+    camE.updateMatrixWorld(true);
+    camE.projectionMatrix.copy(camera.projectionMatrix);
+    camE.projectionMatrix.elements[9] *= -1;
+    camE.projectionMatrixInverse.copy(camE.projectionMatrix).invert();
+    comum.mEspelho.value.copy(meiaTela).multiply(camE.projectionMatrix).multiply(camE.matrixWorldInverse);
+    foraDoEspelho.forEach((o) => { o.visible = false; });
+    so.forEach((o) => { o.visible = true; });
+    cristais.forEach((o) => { o.visible = false; });
+    gl.setRenderTarget(alvoEspelho);
+    gl.clear();
+    gl.render(cena, camE);
+    gl.setRenderTarget(null);
+    foraDoEspelho.forEach((o) => { o.visible = true; });
+    so.forEach((o) => { o.visible = false; });
+    cristais.forEach((o) => { o.visible = true; });
+  };
+
+  const desenha = () => {
+    if (perdido) return 0;
+    posiciona();
+    gl.info.autoReset = false; gl.info.reset();
+    refletePiso();
+    gl.render(cena, camera);
+    estado.sujo = false;
+    return gl.info.render.triangles;
+  };
+
+  const mede = (l, a, dpr = estado.dpr) => {
+    estado.l = l; estado.a = a; estado.dpr = Math.min(dpr, dprMax);
+    gl.setPixelRatio(estado.dpr);
+    gl.setSize(l, a, false);
+    const f = leve ? 0.4 : 0.5;
+    alvoEspelho.setSize(Math.max(16, Math.round(l * estado.dpr * f)), Math.max(16, Math.round(a * estado.dpr * f)));
+    comum.uNitidez.value = a * estado.dpr * f * 0.5;
+    estado.sujo = true;
+  };
+
+  const prova = async () => {
+    const c = gl.getContext(), px = new Uint8Array(4), antes = estado.u, tempos = [];
+    for (const x of texturas.values()) gl.initTexture(await x);
+    pecas.forEach((o) => { o.frustumCulled = false; });
+    for (let volta = 0; volta < 2; volta++) for (const u of volta ? [9, 6.5, 4, 2.5, 0] : [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]) {
+      await new Promise(requestAnimationFrame);
+      estado.u = u;
+      const t = performance.now();
+      desenha();
+      c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px);
+      if (volta) tempos.push(performance.now() - t);
+      else if (u === 9) pecas.forEach((o) => { o.frustumCulled = true; });
+    }
+    estado.u = antes; estado.sujo = true;
+    return tempos.sort((x, y) => x - y)[2];
+  };
+
+  mede(canvas.clientWidth || 1, canvas.clientHeight || 1, window.devicePixelRatio || 1);
+  estado.quadro = { x: 0, y: 0, l: estado.l, a: estado.l * 1.5 };
+  posiciona();
+  await gl.compileAsync(cena, camera);
+
+  return {
+    estado, comum, gl, cena, info, pecas, materiais,
+    desenha, mede, prova,
+    descarta() {
+      cena.traverse((o) => { o.geometry?.dispose(); });
+      materiais.forEach((m) => m.dispose());
+      alvoEspelho.dispose(); ambiente.dispose(); vazio.dispose();
+      gl.dispose();
+    },
+  };
+}
