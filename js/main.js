@@ -53,8 +53,8 @@ const CONFIG = {
   document.querySelectorAll("[data-ano]").forEach((el) => { el.textContent = new Date().getFullYear(); });
 
   const serveMesa = () => document.querySelectorAll("[data-servida]").forEach((img) => { img.src = img.dataset.src; });
-  if (document.readyState === "complete") serveMesa();
-  else window.addEventListener("load", serveMesa, { once: true });
+  const aoCarregar = (f) => (document.readyState === "complete" ? f() : window.addEventListener("load", f, { once: true }));
+  if (!doc.classList.contains("tem-salao")) aoCarregar(serveMesa);
 
   let lenis = null;
   if (animar && typeof window.Lenis !== "undefined") {
@@ -64,7 +64,13 @@ const CONFIG = {
     gsap.ticker.lagSmoothing(0);
   }
 
-  const destino = (id, alvo) => {
+  let rolandoAte = 0, passeio = null;
+  const rola = (y, { duration = 1.6, onComplete } = {}) => {
+    rolandoAte = performance.now() + duration * 1000 + 120;
+    lenis.scrollTo(y, { duration, lock: true, force: true, easing: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2), onComplete });
+  };
+
+  const destino = (id, alvo = document.querySelector(id)) => {
     const topoDe = (el) => el.getBoundingClientRect().top + window.scrollY;
     if (doc.classList.contains("cenas-ativas")) {
       const cenas = topoDe(document.querySelector("[data-cenas]"));
@@ -88,7 +94,8 @@ const CONFIG = {
         else if (id === "#conteudo") alvo.setAttribute("tabindex", "-1"), alvo.focus({ preventScroll: true });
       };
       if (lenis) {
-        lenis.scrollTo(id === "#inicio" ? 0 : destino(id, alvo), { duration: 1.6, onComplete: focar });
+        if (id === "#inicio") passeio?.aoInicio();
+        rola(id === "#inicio" ? 0 : destino(id, alvo), { onComplete: focar });
       } else {
         alvo.scrollIntoView({ behavior: reduz ? "auto" : "smooth" });
         focar();
@@ -148,7 +155,8 @@ const CONFIG = {
   }
 
   if (!animar) {
-    doc.classList.remove("js-motion");
+    if (doc.classList.contains("tem-salao")) aoCarregar(serveMesa);
+    doc.classList.remove("js-motion", "tem-salao");
     return;
   }
 
@@ -173,7 +181,8 @@ const CONFIG = {
   gsap.to(brilho, { opacity: 0.82, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
 
   const camada = document.querySelector("[data-camada]");
-  const usaSalao = podeSalao();
+  const usaSalao = doc.classList.contains("tem-salao") && podeSalao();
+  if (!usaSalao) aoCarregar(serveMesa);
   doc.classList.toggle("tem-salao", usaSalao);
 
   const avancaFoto = () => gsap.timeline({
@@ -199,7 +208,7 @@ const CONFIG = {
   }
 
   const poeira = iniciaPoeira(document.querySelector("[data-poeira]"));
-  const passeio = usaSalao ? iniciaPasseio() : null;
+  if (usaSalao) passeio = iniciaPasseio();
   if (!usaSalao) avancaFoto();
 
   const palcoAbertura = document.querySelector(".abertura__palco");
@@ -300,65 +309,170 @@ const CONFIG = {
     const abertura = document.querySelector("[data-abertura]");
     const tela = document.querySelector("[data-tres]");
     const toque = window.matchMedia("(pointer: coarse)").matches;
-    const camera = { u: 0, px: 0, py: 0 };
+    const camera = { s: 0, abre: 0, px: 0, py: 0 };
+    const NOMES = ["entrada", "mesa", "pratos", "data"];
     let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0;
+    let parada = 0, anda = null, andaAte = 0, pendente = 0, mestra = null, comeca = null;
+    gsap.ticker.lagSmoothing(400, 33);
 
-    const marcos = { entrada: 0, mesa: 1.08, pratos: 1.92, data: 3.4 };
-    const linha = gsap.timeline({
-      defaults: { ease: "none" },
-      scrollTrigger: { trigger: abertura, start: "top top", end: () => `+=${abertura.offsetHeight - window.innerHeight * 2}`, scrub: 0.8, invalidateOnRefresh: true, onUpdate: () => marca() },
-    });
-    linha
-      .fromTo(camada,
-        { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13 },
-        { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.5, ease: "power1.inOut", duration: 0.8 }, 0)
-      .fromTo(cena, { scale: 1 }, { scale: () => (window.innerWidth < window.innerHeight ? 2.1 : 1.6), ease: "sine.out", duration: 1, immediateRender: false }, 0)
-      .to(conteudo, { y: "-=70", ease: "power1.in", duration: 0.3 }, 0)
-      .fromTo(conteudo, { autoAlpha: 1 }, { autoAlpha: 0, ease: "power1.in", duration: 0.3, immediateRender: false }, 0)
-      .fromTo(".abertura__rolagem, .trilho", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.14, immediateRender: false }, 0)
-      .to("[data-scrim]", { opacity: 0.4, duration: 0.4 }, 0.1)
-      .fromTo("[data-camada] [data-brilho]", { scale: 1 }, { scale: 0.4, autoAlpha: 0, duration: 0.2, immediateRender: false }, 0)
-      .to(camera, { u: 3, ease: "sine.inOut", duration: 0.95 }, 0)
-      .to(camera, { u: 3.12, duration: 0.3 }, 0.95)
-      .to(camera, { u: 4, ease: "sine.inOut", duration: 0.55 }, 1.25)
-      .to(camera, { u: 4.1, duration: 0.3 }, 1.8)
-      .to(camera, { u: 9, ease: "sine.inOut", duration: 1.1 }, 2.1)
-      .fromTo(".roteiro, .paradas__nota", { opacity: 0.01 }, { opacity: 1, duration: 0.16 }, 0.3)
-      .fromTo(".parada--mesa", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.18 }, 0.78)
-      .to(".parada--mesa", { opacity: 0.01, y: -20, ease: "power1.in", duration: 0.12 }, 1.27)
-      .fromTo(".parada--pratos", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.18 }, 1.62)
-      .to(".parada--pratos", { opacity: 0.01, y: -20, ease: "power1.in", duration: 0.12 }, 2.12)
-      .fromTo(".parada--data", { opacity: 0.01, y: 26 }, { opacity: 1, y: 0, ease: "power2.out", duration: 0.2 }, 2.86)
-      .to({}, { duration: 0.2 }, 3.2);
-
-    const legendas = [...document.querySelectorAll(".parada, .roteiro")];
-    const ativa = () => legendas.forEach((el) => {
-      const some = Number(gsap.getProperty(el, "opacity")) < 0.4;
-      if (el.inert !== some) el.inert = some;
-    });
-    linha.eventCallback("onUpdate", ativa);
-    ativa();
+    const montaMestra = (nos) => {
+      mestra = gsap.timeline({ paused: true })
+        .addLabel("entrada", 0)
+        .to(camera, { abre: 1, duration: 2.3, ease: "power2.inOut" }, 0.1)
+        .to(camera, { s: nos[3], duration: 4.3, ease: "power2.inOut" }, 0.55)
+        .addLabel("mesa", 4.85)
+        .to(camera, { s: nos[4], duration: 2, ease: "power2.inOut" }, 4.85)
+        .addLabel("pratos", 6.85)
+        .to(camera, { s: nos[9], duration: 4.6, ease: "power2.inOut" }, 6.85)
+        .addLabel("data", 11.45);
+    };
 
     const botoes = [...document.querySelectorAll("[data-ir]")];
-    let atual = "";
-    function marca() {
-      const t = linha.scrollTrigger.progress * linha.duration();
-      const agora = t < 0.55 ? "entrada" : t < 1.42 ? "mesa" : t < 2.45 ? "pratos" : "data";
-      if (agora === atual) return;
-      atual = agora;
-      botoes.forEach((b) => (b.dataset.ir === agora ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
-    }
-    marca();
-    const posicao = (nome) => {
-      const g = linha.scrollTrigger;
-      return g.start + (g.end - g.start) * Math.min(marcos[nome] / linha.duration(), 1);
+    const textos = {
+      entrada: [conteudo, document.querySelector(".abertura__rolagem"), document.querySelector("[data-scrim]")],
+      mesa: [document.querySelector(".parada--mesa")],
+      pratos: [document.querySelector(".parada--pratos")],
+      data: [document.querySelector(".parada--data")],
     };
-    botoes.forEach((b) => b.addEventListener("click", () => lenis.scrollTo(posicao(b.dataset.ir), { duration: 1.8 })));
+    const guia = [document.querySelector(".roteiro")];
+    const some = (el, d) => {
+      el.inert = true;
+      gsap.to(el, { opacity: 0.003, y: el.matches("[data-scrim]") ? 0 : -18 * d, duration: 0.4, ease: "power2.in", overwrite: true });
+    };
+    const surge = (el, d, espera) => {
+      gsap.killTweensOf(el);
+      gsap.set(el, { y: el.matches("[data-scrim]") ? 0 : 26 * d });
+      gsap.to(el, { opacity: 1, y: 0, duration: 0.7, delay: espera, ease: "power3.out", onStart: () => { el.inert = false; } });
+    };
+    const mostra = (nome, d, espera) => {
+      NOMES.forEach((n) => { if (n !== nome) textos[n].forEach((el) => some(el, d)); });
+      textos[nome].forEach((el, i) => surge(el, d, espera + i * 0.08));
+      if (nome === "entrada") guia.forEach((el) => some(el, 0));
+      else if (guia[0].inert) guia.forEach((el) => surge(el, 0, espera));
+      botoes.forEach((b) => (b.dataset.ir === nome ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    };
+    NOMES.slice(1).forEach((n) => { textos[n][0].inert = true; });
+    guia.forEach((el) => { el.inert = true; });
+    botoes[0].setAttribute("aria-current", "step");
+
+    const irPara = (n) => {
+      if (n < 0 || n >= NOMES.length || (n === parada && !pendente)) return;
+      if (!mestra) { pendente = n; doc.classList.add("salao-espera"); comeca(); return; }
+      const agora = mestra.time(), alvo = mestra.labels[NOMES[n]];
+      const d = alvo < agora ? -1 : 1;
+      const dura = Math.max(0.6, Math.abs(alvo - agora) * (d < 0 ? 0.6 : 1) / (Math.abs(n - parada) > 1 ? 1.7 : 1));
+      anda?.kill();
+      parada = n;
+      andaAte = performance.now() + dura * 1000;
+      mostra(NOMES[n], d, Math.max(0.3, dura - 0.95));
+      anda = gsap.to(mestra, { time: alvo, duration: dura, ease: "none" });
+    };
+    const aoInicio = () => {
+      if (window.scrollY < window.innerHeight * 0.5) { irPara(0); return; }
+      anda?.kill();
+      mestra?.time(0);
+      parada = 0;
+      mostra("entrada", -1, 0.9);
+    };
+
+    const trilho = () => (doc.classList.contains("cenas-ativas") ? ["#cozinha", "#experiencia", "#contato"] : ["#cozinha"]).map((id) => destino(id));
+    const lugar = (t) => t.filter((y) => window.scrollY >= y - 4).length;
+    const ocupado = () => performance.now() < Math.max(rolandoAte, andaAte - 150);
+    const passo = (d) => {
+      if (ocupado()) return;
+      const t = trilho(), i = lugar(t);
+      if (i > 0) {
+        if (d > 0 && i < t.length) rola(t[i], { duration: 1.15 });
+        else if (d < 0) rola(i > 1 ? t[i - 2] : 0, { duration: 1.15 });
+      } else if (d > 0 && parada === NOMES.length - 1) rola(t[0], { duration: 1.25 });
+      else irPara(parada + d);
+    };
+
+    let ultimo = 0, forca = 0, chegou = false;
+    const roda = (e) => {
+      if (e.ctrlKey) return;
+      const agora = performance.now(), d = Math.abs(e.deltaY);
+      const novo = agora - ultimo > 160 || d > forca * 1.6 + 4;
+      ultimo = agora;
+      forca = d;
+      const t = trilho(), fim = t[t.length - 1];
+      if (lugar(t) === t.length) {
+        const sobe = e.deltaY < 0 && Math.max(lenis.targetScroll ?? 0, window.scrollY) + e.deltaY * 0.9 <= fim;
+        if (novo && !ocupado()) chegou = false;
+        if (!sobe && !chegou && !ocupado()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!sobe || ocupado()) return;
+        if (window.scrollY > fim + 6) lenis.scrollTo(fim, { duration: 0.4 });
+        else if (novo) passo(-1);
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (novo && d > 3) { passo(Math.sign(e.deltaY)); chegou = true; }
+    };
+
+    const emCampo = (el) => el.closest?.("input, select, textarea");
+    const teclas = (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || emCampo(e.target)) return;
+      const desce = e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey && !e.target.closest?.("a, button, summary"));
+      const sobe = e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey);
+      if (!desce && !sobe && e.key !== "Home") return;
+      const t = trilho(), livre = lugar(t) === t.length;
+      if (e.key === "Home") { e.preventDefault(); aoInicio(); rola(0); return; }
+      if (livre && (desce || window.scrollY > t[t.length - 1] + 6)) return;
+      e.preventDefault();
+      if (!e.repeat) passo(desce ? 1 : -1);
+    };
+
+    let x0 = 0, y0 = 0, preso = false;
+    const toca = (e) => {
+      const t = trilho();
+      x0 = e.touches[0].clientX;
+      y0 = e.touches[0].clientY;
+      preso = lugar(t) < t.length ? "sempre" : window.scrollY <= t[t.length - 1] + 3 ? "borda" : "";
+    };
+    const move = (e) => {
+      if (!preso || e.touches.length > 1 || e.target.closest?.("input[type=range]")) return;
+      if (preso === "borda" && e.touches[0].clientY <= y0) { preso = ""; return; }
+      if (e.cancelable) e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    const larga = (e) => {
+      if (!preso) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) passo(dy < 0 ? 1 : -1);
+      preso = false;
+    };
+
+    let assenta = 0;
+    const acomoda = () => {
+      clearTimeout(assenta);
+      assenta = setTimeout(() => {
+        if (acabou || ocupado() || preso || emCampo(document.activeElement)) return;
+        const y = window.scrollY, fim = destino("#cozinha");
+        if (y > 2 && y < fim - 6) rola(y > fim * 0.4 ? fim : 0, { duration: 0.7 });
+      }, 180);
+    };
+
+    const ouve = (liga) => {
+      const f = liga ? "addEventListener" : "removeEventListener";
+      window[f]("wheel", roda, { passive: false, capture: true });
+      window[f]("keydown", teclas);
+      window[f]("touchstart", toca, { passive: true, capture: true });
+      window[f]("touchmove", move, { passive: false, capture: true });
+      window[f]("touchend", larga, { passive: true, capture: true });
+      window[f]("scroll", acomoda, { passive: true });
+    };
+    ouve(true);
+    acomoda();
+
+    botoes.forEach((b) => b.addEventListener("click", () => irPara(NOMES.indexOf(b.dataset.ir))));
     document.querySelector(".abertura__rolagem").addEventListener("click", (e) => {
       if (acabou) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      lenis.scrollTo(posicao("mesa"), { duration: 2.2 });
+      irPara(1);
     }, true);
 
     const agenda = document.querySelector("[data-agenda]");
@@ -396,19 +510,13 @@ const CONFIG = {
       if (!salao3d) return;
       const l = tela.clientWidth, a = tela.clientHeight;
       salao3d.mede(l, a, salao3d.estado.dpr);
-      const q = salao.offsetWidth;
-      salao3d.estado.quadro = {
-        x: l / 2 - q / 2,
-        y: -0.02 * a - Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13,
-        l: q, a: q * 1.5,
-      };
       sujo = true;
     };
 
     const quadro = (t, passou) => {
       if (!salao3d || !naTela || document.hidden) return;
       const e = salao3d.estado;
-      if (e.u !== camera.u || e.px !== camera.px || e.py !== camera.py) sujo = true;
+      if (e.s !== camera.s || e.abre !== camera.abre || e.px !== camera.px || e.py !== camera.py) sujo = true;
       if (!sujo) { seguidos = 0; return; }
       Object.assign(e, camera);
       salao3d.desenha();
@@ -428,21 +536,29 @@ const CONFIG = {
       if (acabou) return;
       acabou = true;
       const y = window.scrollY, antes = abertura.offsetHeight;
-      doc.classList.remove("tem-salao", "salao-pronto");
+      ouve(false);
+      anda?.kill();
+      clearTimeout(limite);
+      serveMesa();
+      gsap.killTweensOf([conteudo, ...textos.entrada]);
+      textos.entrada.forEach((el) => { el.inert = false; });
+      gsap.set(textos.entrada, { clearProps: "opacity,transform,visibility" });
+      doc.classList.remove("tem-salao", "salao-pronto", "salao-espera");
+      gsap.ticker.lagSmoothing(0);
       const encolheu = antes - abertura.offsetHeight;
-      linha.scrollTrigger.kill();
-      linha.pause(0).kill();
       gsap.ticker.remove(quadro);
       window.removeEventListener("resize", mede);
       salao3d = null;
       avancaFoto();
       ScrollTrigger.refresh();
-      lenis.scrollTo(y > antes - window.innerHeight * 2 ? y - encolheu : Math.min(y, window.innerHeight * 0.6), { immediate: true });
+      lenis.scrollTo(y > antes - window.innerHeight ? y - encolheu : 0, { immediate: true, force: true });
     };
 
+    let limite = 0;
     const carrega = async () => {
+      limite = setTimeout(desiste, 20000);
       try {
-        const { criaSalao } = await import("./salao.js?v=1");
+        const { criaSalao } = await import("./salao.js?v=2");
         salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
         tela.addEventListener("salao-perdido", desiste, { once: true });
         mede();
@@ -451,18 +567,33 @@ const CONFIG = {
         if (ms > 22) salao3d.estado.dpr = Math.max(0.8, salao3d.estado.dpr * 0.8);
         mede();
         window.addEventListener("resize", mede);
+        if (acabou) { salao3d.descarta(); return; }
+        clearTimeout(limite);
         Object.assign(salao3d.estado, camera);
         salao3d.desenha();
         gsap.ticker.add(quadro);
+        montaMestra(salao3d.nos);
         requestAnimationFrame(() => doc.classList.add("salao-pronto"));
+        if (pendente) {
+          const n = pendente;
+          setTimeout(() => { doc.classList.remove("salao-espera"); irPara(n); pendente = 0; }, 350);
+        }
       } catch (erro) {
         console.warn("Salão 3D indisponível, a página segue com a foto.", erro);
         desiste();
       }
     };
-    const agendaCarga = () => ("requestIdleCallback" in window ? requestIdleCallback(carrega, { timeout: 1500 }) : setTimeout(carrega, 300));
-    if (document.readyState === "complete") agendaCarga();
-    else window.addEventListener("load", agendaCarga, { once: true });
+    entrada.timeScale(1.25);
+    aoCarregar(() => ["js/salao.js?v=2", "js/vendor/three-salao.min.js", "assets/3d/salao.glb", "assets/3d/luz_frente_f.webp", "assets/3d/luz_moveis.webp"].forEach((href) => {
+      document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
+    }));
+    let pediu = false;
+    comeca = () => {
+      if (pediu) return;
+      pediu = true;
+      carrega();
+    };
+    entrada.call(() => aoCarregar(comeca), null, 2.05);
 
     if (!toque) {
       const px = gsap.quickTo(camera, "px", { duration: 1.4, ease: "power3.out" });
@@ -473,7 +604,7 @@ const CONFIG = {
       });
     }
 
-    return { visivel(on) { naTela = on; sujo = on; } };
+    return { aoInicio: () => { if (!acabou) aoInicio(); }, visivel(on) { naTela = on; sujo = on; } };
   }
 
   function iniciaPoeira(canvas) {

@@ -5,7 +5,7 @@ Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `
 
 ## Estrutura
 
-- `index.html` — abertura (a mesa é servida ao rolar), Nossa cozinha (sobre a toalha de linho), A experiência,
+- `index.html` — abertura (salão em 3D: a porta se abre e cada gesto leva a uma parada; sem 3D, a mesa é servida ao rolar), Nossa cozinha (sobre a toalha de linho), A experiência,
   Contato (WhatsApp) e rodapé
 - `css/style.css` — tokens de cor, tipografia (EB Garamond + Lato) e layout
 - `js/main.js` — configuração do WhatsApp, animações e formulário

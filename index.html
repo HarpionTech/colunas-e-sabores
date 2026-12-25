@@ -29,10 +29,7 @@
 
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond-normal-400-700-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/lato-normal-400-latin.woff2" crossorigin>
-  <link rel="preload" as="image" type="image/webp" href="assets/img/salao.webp"
-        imagesrcset="assets/img/salao-800.webp 800w, assets/img/salao-1200.webp 1200w, assets/img/salao.webp 1536w"
-        imagesizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
-  <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-motion")</script>
+  <script>((c,n)=>{const r=n.connection||{};if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;c.add("js-motion");if(window.WebGL2RenderingContext&&!r.saveData&&!/2g|3g/.test(r.effectiveType||"")&&(n.deviceMemory||8)>=4&&(n.hardwareConcurrency||8)>=4)c.add("tem-salao")})(document.documentElement.classList,navigator)</script>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
   <script type="application/ld+json">
@@ -81,6 +78,11 @@
   <main id="conteudo">
     <section class="abertura" id="inicio" aria-labelledby="titulo-abertura" data-abertura>
       <div class="abertura__palco">
+        <picture class="abertura__porta">
+          <source media="(min-aspect-ratio: 23/20)" srcset="assets/img/entrada-larga.webp" width="1920" height="1713">
+          <source media="(min-aspect-ratio: 15/26)" srcset="assets/img/entrada-media.webp" width="1600" height="1480">
+          <img src="assets/img/entrada-alta.webp" alt="" width="1080" height="2609" fetchpriority="high">
+        </picture>
         <div class="abertura__cena" data-cena>
           <div class="abertura__camada" data-camada>
             <div class="abertura__quadro" data-salao>
@@ -88,7 +90,7 @@
                 <source type="image/webp"
                         srcset="assets/img/salao-800.webp 800w, assets/img/salao-1200.webp 1200w, assets/img/salao.webp 1536w"
                         sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
-                <img class="abertura__img" src="assets/img/salao.jpg" alt="" width="1536" height="2304" fetchpriority="high"
+                <img class="abertura__img" src="assets/img/salao.jpg" alt="" width="1536" height="2304" loading="lazy"
                      srcset="assets/img/salao-800.jpg 800w, assets/img/salao-1200.jpg 1200w, assets/img/salao.jpg 1536w"
                      sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
               </picture>
@@ -363,6 +365,6 @@
   <script src="js/vendor/gsap.min.js" defer></script>
   <script src="js/vendor/ScrollTrigger.min.js" defer></script>
   <script src="js/vendor/lenis.min.js" defer></script>
-  <script src="js/main.js" defer onerror="document.documentElement.classList.remove('js-motion')"></script>
+  <script src="js/main.js" defer onerror="document.documentElement.classList.remove('js-motion','tem-salao')"></script>
 </body>
 </html>
