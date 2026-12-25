@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Colunas &amp; Sabores Buffet | Ágapes e celebrações maçônicas</title>
   <meta name="description" content="Buffet para ágapes, sessões magnas, aniversários de loja e celebrações maçônicas. Peça seu orçamento pelo WhatsApp.">
   <meta name="theme-color" content="#11110e">
@@ -32,6 +32,7 @@
   <link rel="preload" as="image" type="image/webp" href="assets/img/salao.webp"
         imagesrcset="assets/img/salao-800.webp 800w, assets/img/salao-1200.webp 1200w, assets/img/salao.webp 1536w"
         imagesizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
+  <script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("js-motion")</script>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
   <script type="application/ld+json">
@@ -82,25 +83,30 @@
       <div class="abertura__palco">
         <div class="abertura__cena" data-cena>
           <div class="abertura__camada" data-camada>
-            <picture data-salao>
-              <source type="image/webp"
-                      srcset="assets/img/salao-800.webp 800w, assets/img/salao-1200.webp 1200w, assets/img/salao.webp 1536w"
-                      sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
-              <img class="abertura__img" src="assets/img/salao.jpg" alt="" width="1536" height="2304" fetchpriority="high"
-                   srcset="assets/img/salao-800.jpg 800w, assets/img/salao-1200.jpg 1200w, assets/img/salao.jpg 1536w"
-                   sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
-            </picture>
+            <div class="abertura__quadro" data-salao>
+              <picture>
+                <source type="image/webp"
+                        srcset="assets/img/salao-800.webp 800w, assets/img/salao-1200.webp 1200w, assets/img/salao.webp 1536w"
+                        sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
+                <img class="abertura__img" src="assets/img/salao.jpg" alt="" width="1536" height="2304" fetchpriority="high"
+                     srcset="assets/img/salao-800.jpg 800w, assets/img/salao-1200.jpg 1200w, assets/img/salao.jpg 1536w"
+                     sizes="(max-aspect-ratio: 2/3) 70vh, 104vw">
+              </picture>
+              <img class="servida servida--esq" data-src="assets/img/mesa-servida.webp" alt="" width="810" height="300" data-servida>
+              <img class="servida servida--dir" data-src="assets/img/mesa-servida.webp" alt="" width="810" height="300" data-servida>
+              <img class="servida servida--meio" data-src="assets/img/mesa-servida.webp" alt="" width="810" height="300" data-servida>
+              <noscript><img class="servida" src="assets/img/mesa-servida.webp" alt="" width="810" height="300"></noscript>
+            </div>
             <span class="abertura__brilho" aria-hidden="true" data-brilho></span>
           </div>
         </div>
         <canvas class="abertura__poeira" aria-hidden="true" data-poeira></canvas>
-        <div class="abertura__scrim" aria-hidden="true"></div>
+        <div class="abertura__scrim" aria-hidden="true" data-scrim></div>
 
         <p class="trilho trilho--esq" aria-hidden="true">Tradição em cada detalhe</p>
         <p class="trilho trilho--dir" aria-hidden="true">Tradição em cada detalhe</p>
 
         <div class="abertura__conteudo" data-abertura-conteudo>
-          <p class="sobretitulo" data-entra><span class="sobretitulo__linha"></span>Colunas &amp; Sabores<span class="sobretitulo__linha"></span></p>
           <h1 id="titulo-abertura" class="abertura__titulo">
             <span class="linha"><span class="linha__in" data-linha>Uma entrada marcante.</span></span>
             <span class="linha"><span class="linha__in" data-linha>Um encontro inesquecível.</span></span>
@@ -125,26 +131,19 @@
 
     <div class="cenas" data-cenas>
     <div class="cenas__palco">
-    <section class="cozinha" id="cozinha" aria-labelledby="titulo-cozinha">
+    <section class="cozinha" id="cozinha" aria-labelledby="titulo-cozinha" data-cozinha>
+      <div class="toalha" aria-hidden="true">
+        <span class="toalha__pano"></span>
+        <svg class="toalha__costura" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="0,0 50,100 100,0"/></svg>
+      </div>
       <div class="cozinha__inner">
-        <div class="cozinha__texto" data-revela>
-          <p class="rotulo">Nossa cozinha</p>
-          <h2 id="titulo-cozinha" class="titulo-2 cozinha__titulo">À altura do seu encontro.</h2>
+        <header class="cozinha__cabeca" data-revela>
+          <h2 id="titulo-cozinha" class="titulo-2 cozinha__titulo">Nossa cozinha, à altura do seu encontro.</h2>
           <p class="texto">Sabores que acolhem. Detalhes que aproximam.</p>
-          <ul class="cardapio">
-            <li><span>Carnes assadas</span><span class="cardapio__fio" aria-hidden="true"></span><span>ao molho da casa</span></li>
-            <li><span>Gratinados</span><span class="cardapio__fio" aria-hidden="true"></span><span>servidos no réchaud</span></li>
-            <li><span>Entradas</span><span class="cardapio__fio" aria-hidden="true"></span><span>canapés e frios</span></li>
-          </ul>
-          <div class="cozinha__links">
-            <a class="link-seta link-seta--icone" href="#contato" data-abre-cardapio><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></g></svg></span>Ver o cardápio e montar o seu</a>
-            <a class="link-seta link-seta--leve link-seta--insta" href="https://www.instagram.com/colunasesabores/" target="_blank" rel="noopener"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></span>Conheça nossos pratos no Instagram</a>
-          </div>
-        </div>
+        </header>
 
         <div class="galeria">
           <figure class="foto foto--a" data-foto>
-            <span class="foto__moldura" aria-hidden="true"></span>
             <div class="foto__janela">
               <video class="foto__video" muted loop playsinline preload="none" poster="assets/video/cozinha-gratinado.jpg" width="464" height="832" aria-hidden="true" data-video>
                 <source src="assets/video/cozinha-gratinado.mp4" type="video/mp4">
@@ -154,51 +153,77 @@
           </figure>
           <figure class="foto foto--b" data-foto>
             <div class="foto__janela">
-              <video class="foto__video" muted loop playsinline preload="none" poster="assets/video/cozinha-cubas.jpg" width="720" height="1280" aria-hidden="true" data-video>
+              <video class="foto__video" muted loop playsinline preload="none" poster="assets/video/cozinha-cubas.jpg" width="576" height="1024" aria-hidden="true" data-video>
                 <source src="assets/video/cozinha-cubas.mp4" type="video/mp4">
               </video>
             </div>
             <figcaption>Pratos quentes no réchaud</figcaption>
           </figure>
         </div>
+
+        <div class="cozinha__resto" data-revela>
+          <ul class="cardapio">
+            <li><span>Carnes assadas</span><span class="cardapio__fio" aria-hidden="true"></span><span>ao molho da casa</span></li>
+            <li><span>Gratinados</span><span class="cardapio__fio" aria-hidden="true"></span><span>servidos no réchaud</span></li>
+            <li><span>Entradas</span><span class="cardapio__fio" aria-hidden="true"></span><span>canapés e frios</span></li>
+          </ul>
+          <div class="cozinha__links">
+            <a class="btn btn--vinho" href="#contato" data-abre-cardapio><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></g></svg></span>Ver o cardápio e montar o seu</a>
+            <a class="link-seta link-seta--insta" href="https://www.instagram.com/colunasesabores/" target="_blank" rel="noopener"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></span>Conheça nossos pratos no Instagram</a>
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="experiencia" id="experiencia" aria-labelledby="titulo-experiencia">
       <div class="experiencia__inner">
-        <header class="experiencia__cabeca" data-revela>
-          <p class="rotulo">A experiência</p>
-          <h2 id="titulo-experiencia" class="titulo-2">Cada encontro tem o seu rito.<br><em>A mesa acompanha.</em></h2>
-          <p class="texto">Ágapes, sessões magnas, aniversários de loja e celebrações em família. O cardápio e o serviço são pensados para o tipo de encontro, o número de irmãos e convidados e o horário da sessão.</p>
-        </header>
-
         <figure class="experiencia__foto" data-revela>
           <div class="experiencia__janela">
             <picture>
               <source srcset="assets/img/cozinheiro.webp" type="image/webp">
-              <img src="assets/img/cozinheiro.jpg" alt="Cozinheiro da Colunas &amp; Sabores sorrindo ao lado do réchaud com os pratos do buffet" width="720" height="960" loading="lazy">
+              <img src="assets/img/cozinheiro.jpg" alt="Cozinheiro da Colunas &amp; Sabores sorrindo ao lado do réchaud com os pratos do buffet" width="720" height="900" loading="lazy" data-inteiro>
             </picture>
           </div>
           <figcaption>Quem prepara e serve o seu encontro</figcaption>
         </figure>
 
-        <ol class="tempos">
-          <li class="tempo" data-revela>
-            <span class="tempo__num" aria-hidden="true">I</span>
-            <h3 class="tempo__titulo">A conversa</h3>
-            <p class="tempo__texto">Você conta a data, o local, quantas pessoas e o que vai ser celebrado. É aqui que o evento começa a tomar forma.</p>
-          </li>
-          <li class="tempo" data-revela>
-            <span class="tempo__num" aria-hidden="true">II</span>
-            <h3 class="tempo__titulo">O cardápio</h3>
-            <p class="tempo__texto">Montamos a proposta com entradas, pratos principais, acompanhamentos e sobremesas, ajustada ao seu encontro.</p>
-          </li>
-          <li class="tempo" data-revela>
-            <span class="tempo__num" aria-hidden="true">III</span>
-            <h3 class="tempo__titulo">A mesa posta</h3>
-            <p class="tempo__texto">No dia, o buffet chega pronto para servir. Você recebe os irmãos e convidados sem se preocupar com a cozinha.</p>
-          </li>
-        </ol>
+        <header class="experiencia__cabeca" data-revela>
+          <h2 id="titulo-experiencia" class="titulo-2">Cada encontro tem o seu rito. <em>A mesa acompanha.</em></h2>
+          <p class="texto">Ágapes, sessões magnas, aniversários de loja e celebrações em família. O cardápio e o serviço são pensados para o tipo de encontro, o número de pessoas e o horário da sessão.</p>
+        </header>
+
+        <div class="experiencia__passos">
+          <ol class="tempos">
+            <li class="tempo" data-revela>
+              <div class="tempo__cena tempo__cena--conversa" aria-hidden="true">
+                <svg class="tempo__zap" viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>
+                <p class="balao">Olá! Quero um orçamento para 80 pessoas.</p>
+              </div>
+              <h3 class="tempo__titulo"><span class="tempo__num" aria-hidden="true">I</span>A conversa</h3>
+              <p class="tempo__texto">Você conta a data, o local, quantas pessoas e o que vai ser celebrado.</p>
+            </li>
+            <li class="tempo" data-revela>
+              <div class="tempo__cena tempo__cena--pratos" aria-hidden="true">
+                <img src="assets/img/prato-entrada.webp" alt="" width="1024" height="768" loading="lazy">
+                <img src="assets/img/prato-carne.webp" alt="" width="1024" height="768" loading="lazy">
+                <img src="assets/img/prato-gratinado.webp" alt="" width="1024" height="768" loading="lazy">
+              </div>
+              <h3 class="tempo__titulo"><span class="tempo__num" aria-hidden="true">II</span>O cardápio</h3>
+              <p class="tempo__texto">Montamos a proposta com entradas, pratos principais, acompanhamentos e sobremesas.</p>
+            </li>
+            <li class="tempo" data-revela>
+              <div class="tempo__cena" aria-hidden="true">
+                <picture>
+                  <source srcset="assets/img/mesa.webp" type="image/webp">
+                  <img src="assets/img/mesa.jpg" alt="" width="640" height="480" loading="lazy">
+                </picture>
+              </div>
+              <h3 class="tempo__titulo"><span class="tempo__num" aria-hidden="true">III</span>A mesa posta</h3>
+              <p class="tempo__texto">No dia, o buffet chega pronto para servir e você só recebe os convidados.</p>
+            </li>
+          </ol>
+          <p class="nota">Imagens dos pratos e da mesa são ilustrativas.</p>
+        </div>
       </div>
     </section>
     </div>
@@ -207,18 +232,21 @@
     <section class="contato" id="contato" aria-labelledby="titulo-contato" data-contato>
       <div class="contato__inner contato__inner--cardapio">
         <div class="contato__chamada" data-revela>
-          <p class="rotulo">Contato</p>
           <h2 id="titulo-contato" class="titulo-2"><em>Seu próximo encontro começa aqui.</em></h2>
           <p class="texto">Marque os pratos que combinam com o seu encontro, preencha três dados e a mensagem chega pronta no WhatsApp. Valores e disponibilidade são confirmados no orçamento.</p>
-          <a class="link-seta link-seta--insta" href="https://www.instagram.com/colunasesabores/" target="_blank" rel="noopener"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor"/></svg></span>@colunasesabores no Instagram</a>
         </div>
 
         <div class="escolha" data-revela>
           <h3 class="escolha__cabeca">
             <button class="escolha__botao" type="button" aria-expanded="false" aria-controls="escolha-corpo" data-escolha-botao>
+              <span class="escolha__fotos" aria-hidden="true">
+                <img src="assets/img/prato-entrada.webp" alt="" width="1024" height="768" loading="lazy">
+                <img src="assets/img/prato-carne.webp" alt="" width="1024" height="768" loading="lazy">
+                <img src="assets/img/prato-gratinado.webp" alt="" width="1024" height="768" loading="lazy">
+              </span>
               <span class="escolha__textos">
                 <span class="escolha__titulo">Monte seu cardápio</span>
-                <span class="escolha__dica">Veja os pratos e marque os que combinam com o seu encontro. É opcional.</span>
+                <span class="escolha__dica">Abra e marque os pratos que combinam com o seu encontro. É&nbsp;opcional. Fotos ilustrativas.</span>
               </span>
               <span class="escolha__conta" data-escolha-conta hidden>0</span>
               <span class="escolha__seta" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
@@ -232,7 +260,7 @@
               </div>
             </div>
           </div>
-          <noscript><p class="escolha__dica">Ative o JavaScript para montar o cardápio, ou fale com a gente pelo Instagram.</p></noscript>
+          <noscript><p class="escolha__dica">Para montar o cardápio, ative o JavaScript ou <a href="https://wa.me/554898079937">fale com a gente no WhatsApp</a>.</p></noscript>
         </div>
 
         <form class="pedido" data-pedido novalidate data-revela>
@@ -269,7 +297,7 @@
           </div>
           <button class="btn btn--ouro btn--cheio" type="submit">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.2Z"/></svg>
-            Falar pelo WhatsApp
+            Pedir orçamento no WhatsApp
           </button>
           <p class="pedido__nota" aria-live="polite" data-pedido-status>Abre o WhatsApp com a mensagem preenchida. Nada é enviado sem você confirmar.</p>
         </form>
@@ -293,12 +321,13 @@
         </picture>
         <p class="rodape__frase"><em>Seu próximo encontro começa aqui.</em></p>
         <p class="rodape__legal"><span>© <span data-ano>2026</span> Colunas &amp; Sabores Buffet</span> <a href="https://www.instagram.com/colunasesabores/" target="_blank" rel="noopener">Instagram</a></p>
-      </div>    </div>
+      </div>
+    </div>
   </footer>
 
   <script src="js/vendor/gsap.min.js" defer></script>
   <script src="js/vendor/ScrollTrigger.min.js" defer></script>
   <script src="js/vendor/lenis.min.js" defer></script>
-  <script src="js/main.js" defer></script>
+  <script src="js/main.js" defer onerror="document.documentElement.classList.remove('js-motion')"></script>
 </body>
 </html>

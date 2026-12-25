@@ -1,12 +1,13 @@
 # Colunas & Sabores Buffet — landing page
 
-Página única em HTML, CSS e JS puro, com GSAP + ScrollTrigger e Lenis via CDN.
+Página única em HTML, CSS e JS puro, com GSAP + ScrollTrigger e Lenis em `js/vendor/`.
 Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `index.html`.
 
 ## Estrutura
 
-- `index.html` — abertura imersiva, A experiência, Nossa cozinha, Contato (WhatsApp) e rodapé
-- `css/style.css` — tokens de cor, tipografia (EB Garamond + Alegreya Sans) e layout
+- `index.html` — abertura (a mesa é servida ao rolar), Nossa cozinha (sobre a toalha de linho), A experiência,
+  Contato (WhatsApp) e rodapé
+- `css/style.css` — tokens de cor, tipografia (EB Garamond + Lato) e layout
 - `js/main.js` — configuração do WhatsApp, animações e formulário
 - `assets/img/` — imagens otimizadas (webp + jpg de reserva)
 - `assets/raw/` — arquivos originais, não servidos pela página
@@ -17,8 +18,9 @@ Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `
    Testar no celular: o botão tem que abrir direto a conversa do buffet com a mensagem pronta.
 2. **Cardápio e fotos dos pratos** — os pratos do "Monte seu cardápio" são exemplos e ficam em `CONFIG.cardapio`
    (`js/main.js`): nome, descrição e foto de cada um. Para pôr a foto de um prato, salvar `assets/img/<nome>.jpg` e
-   `.webp` (proporção 4:3) e informar `foto: "assets/img/<nome>"`. Sem foto, o card mostra o símbolo da casa.
-   As três fotos atuais são ilustrativas (geradas por IA).
+   `.webp` (proporção 4:3) e informar `foto: "assets/img/<nome>"`. Sem foto, o prato aparece só com nome e descrição.
+   As três fotos atuais e a mesa servida (`mesa-servida.webp`, `mesa.webp`) são ilustrativas (geradas por IA),
+   e a página diz isso.
    Os dois vídeos da Nossa cozinha são material real do cliente (`assets/video/`, originais em `assets/raw/`):
    confirmar com ele os nomes dos pratos nas legendas "Gratinado com cebolinha" e
    "Pratos quentes no réchaud".

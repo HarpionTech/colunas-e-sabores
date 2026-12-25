@@ -1,11 +1,6 @@
 const CONFIG = {
-  // Número do WhatsApp só com dígitos, com DDI e DDD (ex.: "5511999998888").
-  // Vazio: o WhatsApp abre e a pessoa escolhe o contato.
   whatsapp: "554898079937",
 
-  // Cardápio da seção de contato. Para trocar a foto de um prato, salve a imagem em assets/img
-  // (jpg + webp com o mesmo nome) e informe o caminho sem extensão em `foto`.
-  // Sem `foto`, o card mostra o símbolo da casa.
   cardapio: [
     {
       categoria: "Entradas",
@@ -57,6 +52,10 @@ const CONFIG = {
 
   document.querySelectorAll("[data-ano]").forEach((el) => { el.textContent = new Date().getFullYear(); });
 
+  const serveMesa = () => document.querySelectorAll("[data-servida]").forEach((img) => { img.src = img.dataset.src; });
+  if (document.readyState === "complete") serveMesa();
+  else window.addEventListener("load", serveMesa, { once: true });
+
   let lenis = null;
   if (animar && typeof window.Lenis !== "undefined") {
     lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
@@ -65,7 +64,6 @@ const CONFIG = {
     gsap.ticker.lagSmoothing(0);
   }
 
-  // No palco de cenas, experiência e contato só aparecem depois do gatilho: a âncora vai um pouco além do topo
   const destino = (id, alvo) => {
     const topoDe = (el) => el.getBoundingClientRect().top + window.scrollY;
     if (doc.classList.contains("cenas-ativas")) {
@@ -74,10 +72,9 @@ const CONFIG = {
       if (id === "#experiencia") return cenas + window.innerHeight * 0.3;
       if (id === "#contato") return topoDe(alvo) + window.innerHeight * 0.05;
     }
-    return id === "#contato" ? topoDe(alvo) : topoDe(alvo) - topoAltura() + 1;
+    return topoDe(alvo) - topoAltura() + 1;
   };
 
-  // Âncoras: rolagem suave com Lenis; foco no primeiro campo ao chegar no contato
   document.querySelectorAll('a[href^="#"]').forEach((a) => {
     a.addEventListener("click", (e) => {
       const id = a.getAttribute("href");
@@ -100,9 +97,8 @@ const CONFIG = {
     });
   });
 
-  // Cabeçalho: sólido depois da abertura; fica sempre visível porque a cornija trava logo abaixo dele
   const atualizaTopo = () => {
-    topo.classList.toggle("is-solido", window.scrollY > window.innerHeight * 0.55);
+    topo.classList.toggle("is-livre", window.scrollY <= window.innerHeight * 0.55);
   };
   if (lenis) lenis.on("scroll", atualizaTopo);
   else window.addEventListener("scroll", atualizaTopo, { passive: true });
@@ -110,7 +106,6 @@ const CONFIG = {
 
   const abreCardapio = iniciaPedido();
 
-  // Vídeos da cozinha: sem som, em loop, tocando só enquanto aparecem na tela, com botão de pausa
   const videos = [...document.querySelectorAll("[data-video]")];
   const ICONE_PAUSA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   const ICONE_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
@@ -152,7 +147,10 @@ const CONFIG = {
     videos.forEach((v) => observa.observe(v));
   }
 
-  if (!animar) return;
+  if (!animar) {
+    doc.classList.remove("js-motion");
+    return;
+  }
 
   gsap.registerPlugin(ScrollTrigger);
   doc.classList.add("js-motion");
@@ -162,21 +160,18 @@ const CONFIG = {
   const brilho = document.querySelector("[data-brilho]");
   const conteudo = document.querySelector("[data-abertura-conteudo]");
 
-  // Entrada: as luzes do salão se acendem e o título sobe linha a linha
   const entrada = gsap.timeline({ defaults: { ease: "power3.out" } });
   entrada
-    .fromTo(cena, { scale: 1.1, opacity: 0.2 }, { scale: 1, opacity: 1, duration: 2.6, ease: "power2.out" }, 0)
+    .fromTo("[data-camada]", { opacity: 0.2 }, { opacity: 1, duration: 2.2, ease: "power2.out" }, 0)
+    .fromTo(salao, { scale: 1.08 }, { scale: 1, duration: 2.6, ease: "power2.out" }, 0)
     .fromTo(brilho, { opacity: 0 }, { opacity: 1, duration: 2.2, ease: "power1.inOut" }, 0.3)
     .from(topo, { yPercent: -100, duration: 1, clearProps: "transform" }, 0.2)
-    .from(".sobretitulo__linha", { scaleX: 0, duration: 1.1, ease: "power2.inOut" }, 0.25)
-    .from(".sobretitulo", { opacity: 0, letterSpacing: "0.6em", duration: 1.2 }, 0.25)
     .from("[data-linha]", { yPercent: 115, duration: 1.1, stagger: 0.14 }, 0.35)
-    .from(".abertura [data-entra]:not(.sobretitulo)", { opacity: 0, y: 18, duration: 0.9, stagger: 0.12 }, 0.95)
+    .from(".abertura [data-entra]", { opacity: 0, y: 18, duration: 0.9, stagger: 0.12 }, 0.95)
     .from(".trilho", { opacity: 0, duration: 1.2 }, 1.1);
 
   gsap.to(brilho, { opacity: 0.82, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
 
-  // Rolagem: a câmera avança pelo salão em direção à mesa
   const avanco = gsap.timeline({
     scrollTrigger: { trigger: "[data-abertura]", start: "top top", end: "bottom bottom", scrub: 0.8, invalidateOnRefresh: true },
   });
@@ -184,13 +179,14 @@ const CONFIG = {
   avanco
     .fromTo(camada,
       { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.13 },
-      { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.42, ease: "power1.inOut", duration: 1 }, 0)
-    .to(cena, { scale: 1.32, ease: "power1.in", duration: 1 }, 0)
-    .to(conteudo, { opacity: 0, y: -70, ease: "power1.in", duration: 0.38 }, 0)
-    .to(".abertura__rolagem, .trilho", { opacity: 0, ease: "none", duration: 0.18 }, 0)
-    .to(cena, { opacity: 0.3, ease: "power1.in", duration: 0.4 }, 0.6);
+      { y: () => -Math.max(0, camada.offsetHeight - cena.offsetHeight) * 0.5, ease: "power1.inOut", duration: 0.7 }, 0)
+    .fromTo(cena, { scale: 1 }, { scale: () => (window.innerWidth < window.innerHeight ? 2.1 : 1.6), ease: "sine.out", duration: 1, immediateRender: false }, 0)
+    .to(conteudo, { y: "-=70", ease: "power1.in", duration: 0.2 }, 0)
+    .fromTo(conteudo, { autoAlpha: 1 }, { autoAlpha: 0, ease: "power1.in", duration: 0.2, immediateRender: false }, 0)
+    .fromTo(".abertura__rolagem, .trilho", { autoAlpha: 1 }, { autoAlpha: 0, ease: "none", duration: 0.1, immediateRender: false }, 0)
+    .to("[data-scrim]", { opacity: 0.25, ease: "none", duration: 0.25 }, 0.08)
+    .to("[data-servida]", { opacity: 1, ease: "sine.inOut", duration: 0.12, stagger: 0.08 }, 0.12);
 
-  // Leve paralaxe com o ponteiro
   if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
     const px = gsap.quickTo(salao, "x", { duration: 1.4, ease: "power3.out" });
     const py = gsap.quickTo(salao, "y", { duration: 1.4, ease: "power3.out" });
@@ -200,9 +196,19 @@ const CONFIG = {
     });
   }
 
-  iniciaPoeira(document.querySelector("[data-poeira]"));
+  const poeira = iniciaPoeira(document.querySelector("[data-poeira]"));
 
-  // A experiência rola normalmente e revela seus blocos uma vez só
+  const palcoAbertura = document.querySelector(".abertura__palco");
+  const mostraAbertura = (on) => {
+    palcoAbertura.style.visibility = on ? "" : "hidden";
+    poeira(on);
+  };
+  ScrollTrigger.create({
+    trigger: "[data-cenas]", start: "top top",
+    onEnter: () => mostraAbertura(false),
+    onLeaveBack: () => mostraAbertura(true),
+  });
+
   const revelaPorRolagem = (sel) => {
     gsap.set(sel, { opacity: 0, y: 40 });
     ScrollTrigger.batch(sel, {
@@ -212,19 +218,12 @@ const CONFIG = {
     });
   };
 
-  // Foto: a janela abre de baixo para cima e a moldura (só na principal) se desloca para o lugar
   const fotos = [...document.querySelectorAll("[data-foto]")];
-  const abreFoto = (foto) => {
-    const tl = gsap.timeline()
-      .fromTo(foto.querySelector(".foto__janela"), { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.4, ease: "expo.out" })
-      .from(foto.querySelector(".foto__janela img, .foto__video"), { scale: 1.25, duration: 1.8, ease: "expo.out" }, 0)
-      .from(foto.querySelector("figcaption"), { opacity: 0, y: 10, duration: 0.8, ease: "power2.out" }, 0.6);
-    const moldura = foto.querySelector(".foto__moldura");
-    if (moldura) tl.from(moldura, { x: 0, y: 0, opacity: 0, duration: 1.2, ease: "power3.out" }, 0.35);
-    return tl;
-  };
+  const abreFoto = (foto) => gsap.timeline()
+    .fromTo(foto.querySelector(".foto__janela"), { clipPath: "inset(100% -8px -8px -8px)" }, { clipPath: "inset(-8px -8px -60px -8px)", duration: 1.1, ease: "expo.out", clearProps: "clipPath" })
+    .from(foto.querySelector(".foto__video"), { scale: 1.18, duration: 1.4, ease: "expo.out" }, 0)
+    .from(foto.querySelector("figcaption"), { opacity: 0, y: 10, duration: 0.7, ease: "power2.out" }, 0.45);
 
-  // A cozinha é a primeira seção depois da abertura e se revela ao rolar, em qualquer tela
   revelaPorRolagem(".cozinha [data-revela]");
   fotos.forEach((foto, i) => {
     gsap.timeline({ scrollTrigger: { trigger: foto, start: "top 88%", once: true }, delay: i * 0.1 }).add(abreFoto(foto));
@@ -234,42 +233,32 @@ const CONFIG = {
     scrollTrigger: { trigger: ".cardapio", start: "top 85%", once: true },
   });
 
-  // Rodapé: o guardanapo desdobra a partir da base
   gsap.fromTo("[data-guardanapo]", { scaleY: 0.06, opacity: 0.4 }, {
     scaleY: 1, opacity: 1, duration: 1.2, ease: "power3.out", clearProps: "transform,opacity",
     scrollTrigger: { trigger: ".rodape", start: "top 96%", once: true },
   });
 
-  const palco = "(min-width: 1100px) and (min-height: 680px)";
+  const palco = "(min-width: 1180px) and (min-height: 700px)";
   const mm = gsap.matchMedia();
 
-  // Desktop: a cozinha trava sob a cornija; experiência e contato entram pela lateral
   mm.add(palco, () => {
     doc.classList.add("cenas-ativas");
     const cozinha = document.querySelector(".cozinha");
     const experiencia = document.querySelector(".experiencia");
     const contato = document.querySelector(".contato__inner");
 
-    // A cena que entra vem da direita e a que sai segue para a esquerda
-    const entra = () => window.innerWidth * 0.6;
-    const sai = () => -window.innerWidth * 0.45;
     const entraExperiencia = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
-      .to(".cozinha__inner", { x: sai, autoAlpha: 0, duration: 0.9, ease: "power2.inOut" }, 0)
-      .fromTo(experiencia, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.15)
-      .fromTo(".experiencia__inner", { x: entra }, { x: 0, duration: 1.3 }, 0.15)
-      .from(".experiencia__cabeca > *", { autoAlpha: 0, x: 40, duration: 0.9, stagger: 0.07 }, 0.5)
-      .from(".experiencia__foto", { autoAlpha: 0, x: 60, duration: 1.1 }, 0.55)
-      .from(".tempo", { autoAlpha: 0, x: 40, duration: 0.9, stagger: 0.1 }, 0.7);
+      .fromTo(cozinha, { xPercent: 0, visibility: "visible" }, { xPercent: -104, duration: 1.05, ease: "power3.inOut" }, 0)
+      .fromTo(experiencia, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0)
+      .fromTo(".experiencia__inner", { x: () => window.innerWidth * 0.16 }, { x: 0, duration: 1.15 }, 0.2)
+      .from(".experiencia__passos", { autoAlpha: 0, y: 24, duration: 0.8 }, 0.65)
+      .set(cozinha, { visibility: "hidden" }, 1.06);
 
-    // fromTo com valores fixos: a saída não pode herdar a posição de uma entrada ainda em andamento
+    gsap.set(contato, { autoAlpha: 0 });
     const entraContato = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
-      .fromTo(".experiencia__inner", { x: 0 }, { x: sai, duration: 0.9, ease: "power2.inOut", immediateRender: false }, 0)
-      .fromTo(experiencia, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4, ease: "power1.in", immediateRender: false }, 0.5)
-      .fromTo(contato, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.15)
-      .fromTo(contato, { x: entra }, { x: 0, duration: 1.3 }, 0.15)
-      .from(".contato__chamada > *", { autoAlpha: 0, x: 40, duration: 0.9, stagger: 0.07 }, 0.5)
-      .from(".escolha", { autoAlpha: 0, x: 40, duration: 0.9 }, 0.7)
-      .from(".pedido", { autoAlpha: 0, x: 60, duration: 1 }, 0.6);
+      .fromTo(".experiencia__inner", { x: 0, autoAlpha: 1 }, { x: () => -window.innerWidth * 0.14, autoAlpha: 0, duration: 0.42, ease: "power2.in", immediateRender: false }, 0)
+      .fromTo(contato, { autoAlpha: 0, x: () => window.innerWidth * 0.16 }, { autoAlpha: 1, x: 0, duration: 0.95 }, 0.4)
+      .from(".pedido", { x: 70, duration: 1 }, 0.4);
 
     ScrollTrigger.create({
       trigger: "[data-cenas]", start: "top top-=20%",
@@ -286,7 +275,6 @@ const CONFIG = {
     return () => doc.classList.remove("cenas-ativas");
   });
 
-  // Telas menores: experiência e contato rolam e revelam o conteúdo ao entrar
   mm.add(`not all and ${palco}`, () => {
     revelaPorRolagem(".experiencia [data-revela], .contato [data-revela]");
   });
@@ -335,6 +323,7 @@ const CONFIG = {
       }
       raf = requestAnimationFrame(quadro);
     };
+    let liberada = true;
     const liga = (on) => {
       if (on === ativo) return;
       ativo = on;
@@ -343,9 +332,10 @@ const CONFIG = {
     };
     medir();
     window.addEventListener("resize", medir);
-    new IntersectionObserver(([e]) => liga(e.isIntersecting && !document.hidden)).observe(canvas);
-    document.addEventListener("visibilitychange", () => liga(!document.hidden && canvas.getBoundingClientRect().bottom > 0));
+    new IntersectionObserver(([e]) => liga(liberada && e.isIntersecting && !document.hidden)).observe(canvas);
+    document.addEventListener("visibilitychange", () => liga(liberada && !document.hidden && canvas.getBoundingClientRect().bottom > 0));
     gsap.fromTo(canvas, { opacity: 0 }, { opacity: 1, duration: 2, delay: 1 });
+    return (on) => { liberada = on; liga(on && !document.hidden); };
   }
 })();
 
@@ -360,7 +350,7 @@ function iniciaCardapio() {
   const check = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const fotoHtml = (p) => p.foto
     ? `<span class="prato__foto"><picture><source srcset="${p.foto}.webp" type="image/webp"><img src="${p.foto}.jpg" alt="" width="1024" height="768" loading="lazy"></picture></span>`
-    : `<span class="prato__foto prato__foto--vazia"><img src="assets/img/simbolo.png" alt="" width="174" height="240" loading="lazy"><span>Foto em breve</span></span>`;
+    : "";
 
   const botoesAba = [];
   CONFIG.cardapio.forEach((cat, i) => {
@@ -380,13 +370,12 @@ function iniciaCardapio() {
       card.className = "prato";
       card.dataset.cat = i;
       const id = `prato-${i}-${j}`;
-      card.innerHTML = `<input class="prato__check" type="checkbox" id="${id}" value="${p.nome}" data-cat="${i}">${fotoHtml(p)}<span class="prato__info"><span class="prato__nome">${p.nome}</span><span class="prato__desc">${p.desc || ""}</span></span><span class="prato__marca" aria-hidden="true">${check}</span>`;
+      card.innerHTML = `<input class="prato__check" type="checkbox" id="${id}" value="${p.nome}" data-cat="${i}"><span class="prato__info"><span class="prato__nome">${p.nome}</span><span class="prato__desc">${p.desc || ""}</span></span>${fotoHtml(p)}<span class="prato__marca" aria-hidden="true">${check}</span>`;
       grade.appendChild(card);
     });
   });
   grade.id = "pratos-painel";
 
-  // teclado nas abas: setas esquerda/direita, Home e End
   abas.addEventListener("keydown", (e) => {
     const atual = botoesAba.findIndex((b) => b.getAttribute("aria-selected") === "true");
     const mapa = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: botoesAba.length - 1 };
@@ -445,7 +434,6 @@ function iniciaCardapio() {
   });
   atualiza();
 
-  // Botão que abre e fecha o cardápio
   const botao = document.querySelector("[data-escolha-botao]");
   const corpo = document.querySelector("[data-escolha-corpo]");
   const conta = document.querySelector("[data-escolha-conta]");
@@ -474,7 +462,6 @@ function iniciaCardapio() {
     conta.hidden = n === 0;
   });
 
-  // linhas da mensagem, agrupadas por categoria
   const pratosEscolhidos = () => CONFIG.cardapio
     .map((cat, k) => [cat.categoria, marcados().filter((c) => Number(c.dataset.cat) === k).map((c) => c.value)])
     .filter(([, nomes]) => nomes.length)
@@ -511,7 +498,6 @@ function iniciaPedido() {
   };
   Object.keys(regras).forEach((nome) => {
     form[nome].addEventListener("change", () => marca(nome, regras[nome](form[nome].value)));
-    // limpa o erro durante a digitação, antes do blur, para o botão não mudar de lugar no clique
     form[nome].addEventListener("input", () => { if (regras[nome](form[nome].value)) marca(nome, true); });
   });
 
