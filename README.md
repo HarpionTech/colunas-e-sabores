@@ -19,7 +19,7 @@ Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `
 2. **Cardápio e fotos dos pratos** — os pratos do "Monte seu cardápio" são exemplos e ficam em `CONFIG.cardapio`
    (`js/main.js`): nome, descrição e foto de cada um. Para pôr a foto de um prato, salvar `assets/img/<nome>.jpg` e
    `.webp` (proporção 4:3) e informar `foto: "assets/img/<nome>"`. Sem foto, o prato aparece só com nome e descrição.
-   As três fotos atuais e a mesa servida (`mesa-servida.webp`, `mesa.webp`) são ilustrativas (geradas por IA),
+   As fotos dos 16 pratos e a mesa servida (`mesa-servida.webp`, `mesa.webp`) são ilustrativas (geradas por IA),
    e a página diz isso.
    Os dois vídeos da Nossa cozinha são material real do cliente (`assets/video/`, originais em `assets/raw/`):
    confirmar com ele os nomes dos pratos nas legendas "Gratinado com cebolinha" e

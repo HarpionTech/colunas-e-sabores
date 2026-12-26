@@ -6,36 +6,36 @@ const CONFIG = {
       categoria: "Entradas",
       pratos: [
         { nome: "Canapés de salmão defumado", desc: "Pão tostado, cream cheese e ervas", foto: "assets/img/prato-entrada" },
-        { nome: "Bruschetta de tomate", desc: "Pão italiano, tomate fresco e manjericão" },
-        { nome: "Tábua de frios", desc: "Queijos, embutidos, castanhas e geleia" },
-        { nome: "Caldo verde", desc: "Servido em copinhos, com linguiça" },
+        { nome: "Bruschetta de tomate", desc: "Pão italiano, tomate fresco e manjericão", foto: "assets/img/prato-bruschetta" },
+        { nome: "Tábua de frios", desc: "Queijos, embutidos, castanhas e geleia", foto: "assets/img/prato-frios" },
+        { nome: "Caldo verde", desc: "Servido em copinhos, com linguiça", foto: "assets/img/prato-caldo-verde" },
       ],
     },
     {
       categoria: "Pratos principais",
       pratos: [
         { nome: "Carne assada ao molho", desc: "Fatiada, com alecrim e molho da casa", foto: "assets/img/prato-carne" },
-        { nome: "Frango ao molho de mostarda", desc: "Peito grelhado com molho cremoso" },
-        { nome: "Lombo com abacaxi", desc: "Assado lentamente, abacaxi caramelizado" },
-        { nome: "Peixe ao molho de alcaparras", desc: "Filé grelhado na manteiga" },
+        { nome: "Frango ao molho de mostarda", desc: "Peito grelhado com molho cremoso", foto: "assets/img/prato-frango" },
+        { nome: "Lombo com abacaxi", desc: "Assado lentamente, abacaxi caramelizado", foto: "assets/img/prato-lombo" },
+        { nome: "Peixe ao molho de alcaparras", desc: "Filé grelhado na manteiga", foto: "assets/img/prato-peixe" },
       ],
     },
     {
       categoria: "Acompanhamentos",
       pratos: [
         { nome: "Gratinado de batatas", desc: "Batatas em creme com queijo dourado", foto: "assets/img/prato-gratinado" },
-        { nome: "Arroz à grega", desc: "Com legumes e uvas-passas" },
-        { nome: "Salada da estação", desc: "Folhas, tomate-cereja e molho de mostarda e mel" },
-        { nome: "Farofa da casa", desc: "Com bacon e cebola dourada" },
+        { nome: "Arroz à grega", desc: "Com legumes e uvas-passas", foto: "assets/img/prato-arroz" },
+        { nome: "Salada da estação", desc: "Folhas, tomate-cereja e molho de mostarda e mel", foto: "assets/img/prato-salada" },
+        { nome: "Farofa da casa", desc: "Com bacon e cebola dourada", foto: "assets/img/prato-farofa" },
       ],
     },
     {
       categoria: "Sobremesas",
       pratos: [
-        { nome: "Mousse de chocolate", desc: "Em taças individuais" },
-        { nome: "Pudim de leite", desc: "Com calda de caramelo" },
-        { nome: "Pavê de chocolate", desc: "Camadas de creme e biscoito" },
-        { nome: "Frutas da estação", desc: "Fatiadas e servidas no gelo" },
+        { nome: "Mousse de chocolate", desc: "Em taças individuais", foto: "assets/img/prato-mousse" },
+        { nome: "Pudim de leite", desc: "Com calda de caramelo", foto: "assets/img/prato-pudim" },
+        { nome: "Pavê de chocolate", desc: "Camadas de creme e biscoito", foto: "assets/img/prato-pave" },
+        { nome: "Frutas da estação", desc: "Fatiadas e servidas no gelo", foto: "assets/img/prato-frutas" },
       ],
     },
   ],
@@ -684,7 +684,7 @@ function iniciaCardapio() {
 
   const check = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const fotoHtml = (p) => p.foto
-    ? `<span class="prato__foto"><picture><source srcset="${p.foto}.webp" type="image/webp"><img src="${p.foto}.jpg" alt="" width="1024" height="768" loading="lazy"></picture></span>`
+    ? `<span class="prato__foto"><picture><source srcset="${p.foto}.webp" type="image/webp"><img src="${p.foto}.jpg" alt="" width="480" height="360" loading="lazy" decoding="async"></picture></span>`
     : "";
 
   const botoesAba = [];

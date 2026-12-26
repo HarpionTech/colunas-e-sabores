@@ -588,7 +588,7 @@ em { font-style: italic; }
 .prato:last-child { border-bottom: 0; }
 .prato[hidden] { display: none; }
 .prato__check { position: absolute; opacity: 0; pointer-events: none; }
-.prato__foto { display: block; width: 104px; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0c09; }
+.prato__foto { display: block; width: 124px; aspect-ratio: 4 / 3; overflow: hidden; background: #0d0c09; }
 .prato__foto img { width: 100%; height: 100%; object-fit: cover; }
 .prato__info { display: grid; gap: 2px; }
 .prato__nome { font: 500 1.25rem/1.2 var(--fonte-titulos); color: var(--marfim); }
@@ -767,6 +767,8 @@ em { font-style: italic; }
   .escolha__botao { padding: 0 16px 16px; gap: 0 12px; }
   .escolha__fotos { margin: 0 -16px 14px; }
   .escolha__miolo { padding: 4px 12px 14px; }
+  .prato { gap: 12px; }
+  .prato__foto { width: 92px; }
   .abas { margin-inline: -12px; padding-inline: 12px;
     mask: linear-gradient(90deg, #000 85%, transparent); -webkit-mask: linear-gradient(90deg, #000 85%, transparent); }
 }
@@ -800,4 +802,10 @@ em { font-style: italic; }
   .tem-salao .abertura__apoio { margin-top: 10px; font-size: 1rem; }
   .tem-salao .abertura__acoes { gap: 12px 22px; margin-top: 16px; }
   .tem-salao .abertura__convite { display: none; }
+}
+
+@media (max-width: 359px) {
+  .prato { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; }
+  .prato__marca { width: 24px; height: 24px; }
+  .prato__foto { width: 72px; }
 }
