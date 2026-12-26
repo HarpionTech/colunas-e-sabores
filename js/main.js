@@ -567,7 +567,7 @@ const CONFIG = {
     const carrega = async () => {
       limite = setTimeout(desiste, 20000);
       try {
-        const { criaSalao } = await import("./salao.js?v=3");
+        const { criaSalao } = await import("./salao.js?v=4");
         salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
         tela.addEventListener("salao-perdido", desiste, { once: true });
         mede();
@@ -593,7 +593,7 @@ const CONFIG = {
       }
     };
     entrada.timeScale(1.25);
-    aoCarregar(() => ["js/salao.js?v=3", "js/vendor/three-salao.min.js", "assets/3d/salao.glb", "assets/3d/luz_frente_f.webp", "assets/3d/luz_moveis.webp"].forEach((href) => {
+    aoCarregar(() => ["js/salao.js?v=4", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=4", "assets/3d/luz_frente_f.webp?v=4", "assets/3d/luz_moveis.webp?v=4"].forEach((href) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
     }));
     let pediu = false;

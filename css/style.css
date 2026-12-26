@@ -255,7 +255,7 @@ em { font-style: italic; }
 
 .tem-salao .abertura { height: 200vh; height: 200svh; }
 .abertura__porta { display: none; }
-.tem-salao .abertura__porta { display: block; position: absolute; left: 0; top: 54%; width: 100%; transform: translateY(-53.88%); }
+.tem-salao .abertura__porta { display: block; position: absolute; left: 0; top: 50%; width: 100%; transform: translateY(-53.88%); }
 .abertura__porta img { width: 100%; height: auto; max-width: none; }
 .tem-salao :is(.abertura__cena, .trilho) { display: none; }
 .tem-salao .abertura__conteudo {
@@ -270,7 +270,7 @@ em { font-style: italic; }
   background:
     linear-gradient(180deg, rgb(10 8 5 / 0.6), transparent 16%),
     linear-gradient(90deg, rgb(10 8 5 / 0.72), rgb(10 8 5 / 0.62) 34%, transparent 52%),
-    linear-gradient(0deg, rgb(10 8 5 / 0.62), transparent 24%);
+    linear-gradient(0deg, rgb(10 8 5 / 0.55), transparent 11%);
 }
 .tem-salao .abertura__rolagem { left: 66%; bottom: clamp(16px, 3.4vh, 36px); gap: 8px; }
 .tem-salao .abertura__convite::before, .tem-salao .abertura__convite::after { display: none; }
@@ -288,7 +288,7 @@ em { font-style: italic; }
   .tem-salao .abertura__titulo { font-size: clamp(1.8rem, 8.2vw, 3.4rem); }
   .tem-salao .abertura__apoio { margin-top: 10px; max-width: none; }
   .tem-salao .abertura__acoes { flex-direction: row; justify-content: center; gap: 10px 24px; margin-top: 20px; }
-  .tem-salao .abertura__scrim { background: linear-gradient(180deg, rgb(10 8 5 / 0.6), transparent 14%), linear-gradient(0deg, rgb(10 8 5 / 0.94) 30%, rgb(10 8 5 / 0.8) 42%, transparent 60%); }
+  .tem-salao .abertura__scrim { background: linear-gradient(180deg, rgb(10 8 5 / 0.6), transparent 14%), linear-gradient(0deg, rgb(10 8 5 / 0.94) 30%, rgb(10 8 5 / 0.8) 40%, rgb(10 8 5 / 0.3) 46%, transparent 52%); }
   .tem-salao .abertura__rolagem { left: 50%; bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px)); flex-direction: row; gap: 14px; width: max-content; }
 }
 @media (max-aspect-ratio: 23/20) and (max-height: 700px) {
@@ -298,7 +298,8 @@ em { font-style: italic; }
 }
 .paradas { display: none; }
 .tem-salao .paradas { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.paradas::before { content: ""; position: absolute; inset: auto 0 0; height: 24vh; background: linear-gradient(transparent, rgb(10 8 5 / 0.82) 72%); }
+.paradas::before { content: ""; position: absolute; inset: auto 0 0; height: 24vh; background: linear-gradient(transparent, rgb(10 8 5 / 0.82) 72%); transition: opacity 600ms var(--ease-out); }
+.paradas:has([data-ir="entrada"][aria-current])::before { opacity: 0; }
 .tem-salao .topo.is-livre::before { bottom: -70%; background: linear-gradient(rgb(10 9 7 / 0.9), rgb(10 9 7 / 0.72) 48%, transparent); }
 .parada {
   position: absolute; left: max(var(--gutter), calc(50% - var(--largura) / 2)); bottom: clamp(104px, 15vh, 150px);
