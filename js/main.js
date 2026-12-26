@@ -89,6 +89,7 @@ const CONFIG = {
       const alvo = document.querySelector(id);
       if (!alvo) return;
       e.preventDefault();
+      if (e.detail) a.blur();
       const focar = () => {
         if (a.hasAttribute("data-abre-cardapio")) setTimeout(() => abreCardapio(), 900);
         else if (id === "#contato") setTimeout(() => document.getElementById("tipo").focus({ preventScroll: true }), 900);
@@ -195,7 +196,7 @@ const CONFIG = {
     .fromTo(cena, { scale: 1 }, { scale: () => (window.innerWidth < window.innerHeight ? 2.1 : 1.6), ease: "sine.out", duration: 1, immediateRender: false }, 0)
     .to(conteudo, { y: "-=70", ease: "power1.in", duration: 0.2 }, 0)
     .fromTo(conteudo, { autoAlpha: 1 }, { autoAlpha: 0, ease: "power1.in", duration: 0.2, immediateRender: false }, 0)
-    .fromTo(".abertura__rolagem, .trilho", { autoAlpha: 1 }, { autoAlpha: 0, ease: "none", duration: 0.1, immediateRender: false }, 0)
+    .fromTo(".abertura__pe, .trilho", { autoAlpha: 1 }, { autoAlpha: 0, ease: "none", duration: 0.1, immediateRender: false }, 0)
     .to("[data-scrim]", { opacity: 0.25, ease: "none", duration: 0.25 }, 0.08)
     .to("[data-servida]", { opacity: 1, ease: "sine.inOut", duration: 0.12, stagger: 0.08 }, 0.12);
 
@@ -216,7 +217,7 @@ const CONFIG = {
   const mostraAbertura = (on) => {
     palcoAbertura.style.visibility = on ? "" : "hidden";
     doc.classList.toggle("fora-da-abertura", !on);
-    poeira(on);
+    poeira.mostra(on);
     passeio?.visivel(on);
   };
   ScrollTrigger.create({
@@ -225,34 +226,62 @@ const CONFIG = {
     onLeaveBack: () => mostraAbertura(true),
   });
 
-  const revelaPorRolagem = (sel) => {
-    gsap.set(sel, { opacity: 0, y: 40 });
-    ScrollTrigger.batch(sel, {
-      start: "top 86%",
-      once: true,
-      onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 1.1, ease: "power3.out", stagger: 0.1, overwrite: true }),
-    });
-  };
+  const desenrola = (() => {
+    const raiz = document.querySelector("[data-pergaminho]");
+    const folha = raiz.querySelector(".pergaminho__folha");
+    const sombra = raiz.querySelector(".pergaminho__sombra");
+    const rolos = [...raiz.querySelectorAll(".rolo")];
+    const papeis = rolos.map((r) => r.querySelector(".rolo__papel"));
+    const texturas = rolos.map((r) => r.querySelector(".rolo__textura"));
+    const emPe = window.matchMedia("(min-width: 981px)");
+    const folga = { p: 0 };
+    let largura = 0, altura = 0, fino = 0;
+    const limpa = () => {
+      [folha, sombra, ...rolos, ...papeis, ...texturas].forEach((el) => { el.style.cssText = ""; });
+    };
+    const enrola = (i, eixo, desloca, grosso, giro) => {
+      rolos[i].style.transform = desloca;
+      rolos[i].style.setProperty("--meio", `${(grosso - fino) / 2}px`);
+      papeis[i].style.transform = `scale${eixo}(${grosso / fino})`;
+      texturas[i].style.transform = `scale${eixo}(${fino / grosso})`;
+      texturas[i].style.setProperty("--gira", `${giro}px`);
+    };
+    const poe = () => {
+      const falta = 1 - folga.p;
+      if (falta <= 0) { limpa(); return; }
+      if (emPe.matches) {
+        const grosso = Math.sqrt(fino ** 2 + (Math.min(112, largura * 0.08) ** 2 - fino ** 2) * falta);
+        const x = (largura - grosso) / 2 * falta;
+        folha.style.clipPath = `inset(-80px ${x}px)`;
+        sombra.style.transform = `scaleX(${1 - 2 * x / largura})`;
+        [1, -1].forEach((lado, i) => enrola(i, "X", `translateX(${lado * x}px) translateX(${lado * -50}%)`, grosso, lado * x));
+      } else {
+        const grosso = Math.sqrt(fino ** 2 + (Math.min(88, fino * 3.2) ** 2 - fino ** 2) * falta);
+        const y = (altura - (grosso + fino) / 2) * falta;
+        folha.style.clipPath = `inset(-80px -80px ${y}px)`;
+        sombra.style.transformOrigin = "50% 0";
+        sombra.style.transform = `scaleY(${1 - y / altura})`;
+        enrola(1, "Y", `translateY(${-y}px) translateY(50%)`, grosso, -y);
+      }
+    };
+    const mede = () => {
+      limpa();
+      largura = raiz.offsetWidth;
+      altura = raiz.offsetHeight;
+      fino = emPe.matches ? rolos[0].offsetWidth : rolos[0].offsetHeight;
+      poe();
+    };
+    mede();
+    ScrollTrigger.addEventListener("refresh", mede);
+    return {
+      abre: () => gsap.to(folga, { p: 1, duration: emPe.matches ? 1.25 : 1.4, ease: "power2.inOut", overwrite: true, onUpdate: poe }),
+      fecha: () => { gsap.killTweensOf(folga); folga.p = 0; poe(); },
+    };
+  })();
+  ScrollTrigger.create({ trigger: "[data-cenas]", start: "top 62%", onEnter: desenrola.abre });
+  ScrollTrigger.create({ trigger: "[data-cenas]", start: "top bottom", onLeaveBack: desenrola.fecha });
 
-  const fotos = [...document.querySelectorAll("[data-foto]")];
-  const abreFoto = (foto) => gsap.timeline()
-    .fromTo(foto.querySelector(".foto__janela"), { clipPath: "inset(100% -8px -8px -8px)" }, { clipPath: "inset(-8px -8px -60px -8px)", duration: 1.1, ease: "expo.out", clearProps: "clipPath" })
-    .from(foto.querySelector(".foto__video"), { scale: 1.18, duration: 1.4, ease: "expo.out" }, 0)
-    .from(foto.querySelector("figcaption"), { opacity: 0, y: 10, duration: 0.7, ease: "power2.out" }, 0.45);
-
-  revelaPorRolagem(".cozinha [data-revela]");
-  fotos.forEach((foto, i) => {
-    gsap.timeline({ scrollTrigger: { trigger: foto, start: "top 88%", once: true }, delay: i * 0.1 }).add(abreFoto(foto));
-  });
-  gsap.from(".cardapio__fio", {
-    scaleX: 0, transformOrigin: "left center", duration: 1.2, ease: "power2.out", stagger: 0.1,
-    scrollTrigger: { trigger: ".cardapio", start: "top 85%", once: true },
-  });
-
-  gsap.fromTo("[data-guardanapo]", { scaleY: 0.06, opacity: 0.4 }, {
-    scaleY: 1, opacity: 1, duration: 1.2, ease: "power3.out", clearProps: "transform,opacity",
-    scrollTrigger: { trigger: ".rodape", start: "top 96%", once: true },
-  });
+  animaSecoes();
 
   const palco = "(min-width: 1180px) and (min-height: 700px)";
   const mm = gsap.matchMedia();
@@ -340,10 +369,213 @@ const CONFIG = {
   });
 
   mm.add(`not all and ${palco}`, () => {
-    revelaPorRolagem(".experiencia [data-revela], .contato [data-revela]");
+    const parede = document.createElement("div");
+    parede.className = "cozinha__parede";
+    parede.append(document.querySelector(".fundo-salao").cloneNode(true));
+    document.querySelector(".cozinha").prepend(parede);
+    return () => parede.remove();
   });
 
   window.addEventListener("load", () => ScrollTrigger.refresh());
+
+  function animaSecoes() {
+    const um = (sel, raiz = document) => raiz.querySelector(sel);
+    const todos = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
+    const cria = (classe, dentro = "") => {
+      const el = document.createElement("span");
+      el.className = classe;
+      el.setAttribute("aria-hidden", "true");
+      el.innerHTML = dentro;
+      return el;
+    };
+    const fila = new Map();
+    const vigia = new IntersectionObserver((vistos) => vistos.forEach((v) => {
+      const item = fila.get(v.target);
+      if (!item) return;
+      clearTimeout(item.espera);
+      if (v.intersectionRatio < (v.boundingClientRect.height < window.innerHeight * 0.4 ? 0.6 : 0.24)) return;
+      item.espera = setTimeout(() => {
+        vigia.unobserve(v.target);
+        fila.delete(v.target);
+        item.toca();
+      }, doc.classList.contains("cenas-ativas") ? 340 : 120);
+    }), { threshold: [0, 0.24, 0.3, 0.6, 0.75], rootMargin: "0px 0px -8% 0px" });
+    const quando = (el, toca) => { fila.set(el, { toca }); vigia.observe(el); };
+    const vivos = new IntersectionObserver((vistos) => vistos.forEach((v) => v.target.classList.toggle("is-vivo", v.isIntersecting)));
+
+    const fio = (el) => {
+      const linha = cria("fio", '<svg><rect width="100%" height="100%" pathLength="1"/></svg>');
+      el.append(linha);
+      el.classList.add("sem-borda");
+      return (dura = 1.3) => gsap.fromTo(linha.querySelector("rect"), { strokeDashoffset: 1 }, {
+        strokeDashoffset: 0, duration: dura, ease: "power2.inOut",
+        onComplete() { el.classList.remove("sem-borda"); linha.remove(); },
+      });
+    };
+
+    const escreve = (titulo) => {
+      const original = titulo.innerHTML;
+      titulo.setAttribute("aria-label", titulo.textContent.replace(/\s+/g, " ").trim());
+      const divide = (no) => [...no.childNodes].forEach((f) => {
+        if (f.nodeType !== 3) { divide(f); return; }
+        f.replaceWith(...f.data.split(/(\s+)/).filter(Boolean).map((p) => {
+          if (!p.trim()) return " ";
+          const s = cria("palavra");
+          s.textContent = p;
+          return s;
+        }));
+      });
+      divide(titulo);
+      const manuscritas = todos("em .palavra", titulo);
+      const retas = todos(".palavra", titulo).filter((p) => !manuscritas.includes(p));
+      const fechado = "inset(-20% 104% -30% -6%)", aberto = "inset(-20% -12% -30% -6%)";
+      if (retas.length) gsap.set(retas, { yPercent: 45, opacity: 0 });
+      gsap.set(manuscritas, { clipPath: fechado });
+      return () => {
+        const t = gsap.timeline({ onComplete() { titulo.innerHTML = original; titulo.removeAttribute("aria-label"); } });
+        if (retas.length) t.to(retas, { yPercent: 0, opacity: 1, duration: 0.9, ease: "power3.out", stagger: 0.06 });
+        manuscritas.forEach((p, i) => t.to(p, { clipPath: aberto, duration: 0.09 + p.textContent.length * 0.042, ease: "none" }, i ? ">" : retas.length ? 0.55 : 0));
+        return t;
+      };
+    };
+    const sobe = (els, y = 22) => {
+      gsap.set(els, { opacity: 0, y });
+      return { opacity: 1, y: 0, duration: 0.85, ease: "power3.out", stagger: 0.09, clearProps: "transform,opacity" };
+    };
+
+    const janela = um(".experiencia__janela"), retrato = um("img", janela), legenda = um(".experiencia__foto figcaption");
+    const folha = '<span class="porta-foto__folha"><img src="assets/img/porta.webp" alt="" width="680" height="850" loading="lazy"><b></b></span>';
+    const porta = cria("porta-foto", folha + folha);
+    janela.append(porta);
+    janela.append(cria("vapores", "<i></i><i></i><i></i><i></i>"));
+    vivos.observe(janela);
+    const riscaJanela = fio(janela), poeLegenda = sobe(legenda, 10);
+    gsap.set(retrato, { scale: 1.16 });
+    quando(janela, () => {
+      const [esq, dir] = todos(".porta-foto__folha", porta), giro = { duration: 1.9, ease: "power2.inOut" };
+      riscaJanela();
+      gsap.timeline({ delay: 0.35 })
+        .to(esq, { rotateY: 104, ...giro }, 0)
+        .to(dir, { rotateY: -104, ...giro }, 0)
+        .to(todos("b", porta), { opacity: 0.82, ...giro }, 0)
+        .to(retrato, { scale: 1, duration: 2.5, ease: "power2.out", clearProps: "transform" }, 0.2)
+        .to(porta, { opacity: 0, duration: 0.3, onComplete: () => porta.remove() }, 1.62)
+        .to(legenda, poeLegenda, 1.5)
+        .add(() => janela.classList.add("tem-vapor"), 1.5);
+    });
+
+    const cabeca = um(".experiencia__cabeca"), escreveExperiencia = escreve(um(".titulo-2", cabeca)), textoExperiencia = um(".texto", cabeca), poeTexto = sobe(textoExperiencia);
+    quando(cabeca, () => { escreveExperiencia(); gsap.to(textoExperiencia, { ...poeTexto, delay: 0.5 }); });
+
+    const etapas = todos(".tempo");
+    const [conversa, cardapio, mesa] = etapas.map((li) => um(".tempo__cena", li));
+    const zap = um(".tempo__zap", conversa), balao = um(".balao", conversa), vistos = todos(".balao__visto path", conversa);
+    const digita = cria("digitando", "<i></i><i></i><i></i>");
+    conversa.append(digita);
+    gsap.set([zap, balao, digita], { opacity: 0 });
+    gsap.set(vistos, { strokeDasharray: 20, strokeDashoffset: 20 });
+    const pratos = todos("img", cardapio);
+    cardapio.classList.add("is-servindo");
+    gsap.set(pratos, { yPercent: (i) => (i % 2 ? -101 : 101) });
+    const noite = cria("noite"), velas = cria("velas", "<i></i><i></i><i></i><i></i>");
+    mesa.append(noite, velas);
+    gsap.set(todos("i", velas), { opacity: 0, scale: 0.4 });
+    vivos.observe(mesa);
+    const tocaEtapa = [
+      () => gsap.timeline()
+        .to(zap, { opacity: 1, duration: 0.4 }, 0.15)
+        .add(() => { digita.style.top = `${balao.offsetTop}px`; }, 0.2)
+        .fromTo(digita, { opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out" }, 0.4)
+        .to(digita, { opacity: 0, duration: 0.18, onComplete: () => digita.remove() }, 1.75)
+        .fromTo(balao, { opacity: 0, scale: 0.9, transformOrigin: "0 0" }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out", clearProps: "transform,opacity" }, 1.85)
+        .to(vistos, { strokeDashoffset: 0, duration: 0.3, ease: "power1.out", stagger: 0.16 }, 2.6),
+      () => gsap.to(pratos, { yPercent: 0, duration: 1.1, ease: "power3.out", stagger: 0.16, delay: 0.15, clearProps: "transform", onComplete: () => cardapio.classList.remove("is-servindo") }),
+      () => gsap.timeline()
+        .to(todos("i", velas), { opacity: 1, scale: 1, duration: 0.5, ease: "power2.out", stagger: 0.22 }, 0.25)
+        .to(noite, { opacity: 0, duration: 1.7, ease: "power1.inOut", onComplete: () => noite.remove() }, 0.55),
+    ];
+    etapas.forEach((li, i) => {
+      const risca = fio(um(".tempo__cena", li)), textos = todos(".tempo__titulo, .tempo__texto", li), poe = sobe(textos, 16);
+      li.classList.add("is-solto");
+      quando(li, () => {
+        const atraso = doc.classList.contains("cenas-ativas") ? 0.45 + i * 0.4 : 0;
+        gsap.delayedCall(atraso, () => {
+          li.classList.remove("is-solto");
+          risca(1);
+          tocaEtapa[i]();
+          gsap.to(textos, { ...poe, delay: 0.25 });
+        });
+      });
+    });
+
+    const chamada = um(".contato__chamada"), escreveContato = escreve(um(".titulo-2", chamada)), textoContato = um(".texto", chamada), poeContato = sobe(textoContato);
+    quando(chamada, () => { escreveContato(); gsap.to(textoContato, { ...poeContato, delay: 0.7 }); });
+
+    const escolha = um(".escolha"), fotos = um(".escolha__fotos", escolha), servidos = todos("img", fotos), poeEscolha = sobe(escolha, 30);
+    const cloche = '<svg viewBox="0 0 64 44" width="64" height="44"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 34a24 23 0 0 1 48 0z"/><circle cx="32" cy="7.5" r="3.2"/><path d="M3 39h58M16 29a16 14 0 0 1 9-10"/></g></svg>';
+    const tampas = servidos.map((_, i) => {
+      const tampa = cria("tampa", cloche);
+      tampa.style.left = `${i * 100 / 3}%`;
+      fotos.append(tampa);
+      return tampa;
+    });
+    fotos.classList.add("is-servindo");
+    gsap.set(servidos, { clipPath: "inset(100% 0% 0% 0%)", transition: "none" });
+    quando(escolha, () => {
+      const t = gsap.timeline({ onComplete() { fotos.classList.remove("is-servindo"); tampas.forEach((x) => x.remove()); gsap.set(servidos, { clearProps: "clipPath,transition" }); } });
+      t.to(escolha, poeEscolha, 0);
+      servidos.forEach((img, i) => {
+        const em = 0.55 + i * 0.28;
+        t.to(tampas[i].firstElementChild, { y: () => -fotos.offsetHeight * 0.5 - 30, duration: 0.95, ease: "power2.inOut" }, em)
+          .to(tampas[i], { opacity: 0, duration: 0.3 }, em + 0.6)
+          .to(img, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.95, ease: "power2.inOut" }, em + 0.06);
+      });
+    });
+
+    const pedido = um("[data-pedido]"), linhas = [...pedido.children], riscaPedido = fio(pedido), poeLinhas = sobe(linhas, 14);
+    gsap.set(pedido, { transformPerspective: 1300, transformOrigin: "50% 0", rotateX: -72, opacity: 0 });
+    quando(pedido, () => {
+      riscaPedido(1.6);
+      gsap.timeline()
+        .to(pedido, { opacity: 1, duration: 0.25 }, 0.1)
+        .to(pedido, { rotateX: 0, duration: 1.15, ease: "power3.out", clearProps: "transform,transformOrigin,opacity" }, 0.1)
+        .to(linhas, { ...poeLinhas, stagger: 0.07 }, 0.55);
+    });
+
+    const guardanapo = um("[data-guardanapo]"), costura = um(".guardanapo__costura"), bordado = [...um(".guardanapo__conteudo").children];
+    const agulhas = [cria("agulha"), cria("agulha")], poeBordado = sobe(bordado, 12);
+    guardanapo.append(...agulhas);
+    gsap.set(guardanapo, { scaleY: 0.06, opacity: 0.4 });
+    gsap.set(costura, { clipPath: "inset(0% -4% 100% -4%)" });
+    ScrollTrigger.create({
+      trigger: ".rodape", start: "top 96%", once: true,
+      onEnter() {
+        const linha = todos("polygon", costura).find((p) => getComputedStyle(p).display !== "none");
+        const pontos = linha.getAttribute("points").trim().split(/\s+/).map((p) => p.split(",").map(Number));
+        const direita = pontos.filter(([x]) => x >= 50).sort((a, b) => a[1] - b[1]);
+        const alinha = (y) => {
+          const n = Math.max(1, direita.findIndex((p) => p[1] >= y)), [x0, y0] = direita[n - 1], [x1, y1] = direita[n];
+          return y1 > y0 ? x0 + (x1 - x0) * (y - y0) / (y1 - y0) : x1;
+        };
+        const ponto = { y: 6.5 };
+        gsap.timeline()
+          .to(guardanapo, { scaleY: 1, opacity: 1, duration: 1.1, ease: "power3.out", clearProps: "transform,opacity" })
+          .to(agulhas, { opacity: 1, duration: 0.2 }, 0.75)
+          .to(ponto, {
+            y: 95, duration: 1.9, ease: "power1.inOut",
+            onUpdate() {
+              const w = costura.clientWidth, h = costura.clientHeight, x = alinha(ponto.y);
+              costura.style.clipPath = `inset(0% -4% ${100 - ponto.y}% -4%)`;
+              const inclina = Math.atan2(h * 0.89, w * 0.45) * 180 / Math.PI;
+              agulhas.forEach((a, i) => { a.style.transform = `translate(${costura.clientLeft + 6 + (i ? 100 - x : x) / 100 * w}px, ${7 + ponto.y / 100 * h}px) rotate(${i ? 180 - inclina : inclina}deg)`; });
+            },
+            onComplete() { costura.style.clipPath = ""; },
+          }, 0.8)
+          .to(agulhas, { opacity: 0, duration: 0.25, onComplete: () => agulhas.forEach((a) => a.remove()) }, 2.6)
+          .to(bordado, poeBordado, 1.05);
+      },
+    });
+  }
 
   function podeSalao() {
     const rede = navigator.connection;
@@ -359,32 +591,37 @@ const CONFIG = {
     const abertura = document.querySelector("[data-abertura]");
     const tela = document.querySelector("[data-tres]");
     const toque = window.matchMedia("(pointer: coarse)").matches;
-    const camera = { s: 0, abre: 0, px: 0, py: 0 };
+    const camera = { s: 0, abre: 0, luz: 0, pe: 0, ginga: 1, px: 0, py: 0 }, fresta = { v: 0 };
     const NOMES = ["entrada", "mesa", "pratos", "data"];
-    let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0, chama = 0;
-    let parada = 0, anda = null, andaAte = 0, pendente = 0, mestra = null, comeca = null;
+    let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0, chama = 0, andouEm = 0, pisou = 0;
+    let parada = 0, anda = null, andaAte = 0, pendente = 0, mestra = null, comeca = null, solta = false;
     gsap.ticker.lagSmoothing(400, 33);
 
     const montaMestra = (nos) => {
       mestra = gsap.timeline({ paused: true })
         .addLabel("entrada", 0)
         .to(camera, { abre: 1, duration: 2.3, ease: "power2.inOut" }, 0.1)
+        .to(camera, { luz: 1, duration: 4.2, ease: "power1.in" }, 0.35)
         .to(camera, { s: nos[3], duration: 4.3, ease: "power2.inOut" }, 0.55)
+        .to(camera, { pe: 7, duration: 4.1, ease: "none" }, 0.7)
         .addLabel("mesa", 4.85)
         .to(camera, { s: nos[4], duration: 2, ease: "power2.inOut" }, 4.85)
+        .to(camera, { pe: 10, duration: 1.8, ease: "none" }, 4.95)
         .addLabel("pratos", 6.85)
         .to(camera, { s: nos[9], duration: 4.6, ease: "power2.inOut" }, 6.85)
+        .to(camera, { pe: 18, duration: 4.4, ease: "none" }, 6.95)
         .addLabel("data", 11.45);
     };
 
     const botoes = [...document.querySelectorAll("[data-ir]")];
     const textos = {
-      entrada: [conteudo, document.querySelector(".abertura__rolagem"), document.querySelector("[data-scrim]")],
+      entrada: [conteudo, document.querySelector(".abertura__pe"), document.querySelector("[data-scrim]")],
       mesa: [document.querySelector(".parada--mesa")],
       pratos: [document.querySelector(".parada--pratos")],
       data: [document.querySelector(".parada--data")],
     };
     const guia = [document.querySelector(".roteiro")];
+    const sons = iniciaSom(() => ({ abre: Math.max(camera.abre, fresta.v), fundo: salao3d ? camera.s / salao3d.nos[9] : 0, fora: !naTela || window.scrollY > window.innerHeight * 0.6 }));
     const some = (el, d) => {
       el.inert = true;
       gsap.to(el, { opacity: 0.003, y: el.matches("[data-scrim]") ? 0 : -18 * d, duration: 0.4, ease: "power2.in", overwrite: true });
@@ -397,6 +634,7 @@ const CONFIG = {
     const mostra = (nome, d, espera) => {
       NOMES.forEach((n) => { if (n !== nome) textos[n].forEach((el) => some(el, d)); });
       textos[nome].forEach((el, i) => surge(el, d, espera + i * 0.08));
+      doc.classList.toggle("na-porta", nome === "entrada");
       if (nome === "entrada") guia.forEach((el) => some(el, 0));
       else if (guia[0].inert) guia.forEach((el) => surge(el, 0, espera));
       botoes.forEach((b) => (b.dataset.ir === nome ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
@@ -404,23 +642,56 @@ const CONFIG = {
     NOMES.slice(1).forEach((n) => { textos[n][0].inert = true; });
     guia.forEach((el) => { el.inert = true; });
     botoes[0].setAttribute("aria-current", "step");
+    doc.classList.add("na-porta");
 
+    const PASSOS = [0, 7, 10, 18];
+    const veu = document.createElement("span");
+    veu.className = "abertura__veu";
+    veu.setAttribute("aria-hidden", "true");
+    document.querySelector("[data-poeira]").after(veu);
+    const lugares = () => [0, salao3d.nos[3], salao3d.nos[4], salao3d.nos[9]];
+    const firma = (n) => {
+      solta = false;
+      mestra.time(mestra.labels[NOMES[n]]);
+      pisou = PASSOS[n];
+      Object.assign(camera, { s: lugares()[n], abre: n ? 1 : 0, luz: n ? 1 : 0, pe: PASSOS[n], ginga: 1 });
+    };
+    const corta = (n) => {
+      solta = true;
+      return gsap.timeline()
+        .to(veu, { opacity: 1, duration: 0.34, ease: "power2.in" })
+        .add(() => firma(n))
+        .to(veu, { opacity: 0, duration: 0.8, ease: "power2.out" }, "+=0.08");
+    };
+    const recua = (n) => {
+      const para = lugares()[n], dura = Math.max(0.9, 1.3 + Math.abs(camera.s - para) * 0.075);
+      solta = true;
+      return gsap.timeline({ onComplete: () => firma(n) })
+        .to(camera, { ginga: 0, duration: 0.3, ease: "power1.out" }, 0)
+        .to(camera, { s: para, duration: dura, ease: "sine.inOut" }, 0)
+        .to(camera, { abre: 1, luz: 1, duration: 0.9, ease: "power2.out" }, 0);
+    };
     const irPara = (n) => {
       if (n < 0 || n >= NOMES.length || (n === parada && !pendente)) return;
       if (!mestra) { pendente = n; doc.classList.add("salao-espera"); comeca(); return; }
       const agora = mestra.time(), alvo = mestra.labels[NOMES[n]];
-      const d = alvo < agora ? -1 : 1;
-      const dura = Math.max(0.6, Math.abs(alvo - agora) * (d < 0 ? 0.6 : 1) / (Math.abs(n - parada) > 1 ? 1.7 : 1));
+      const d = n < parada ? -1 : 1;
       anda?.kill();
+      if (camera.abre < 0.05 && n > 0) sons.porta();
+      const pula = n === 0 || camera.s - lugares()[n] > 6;
+      if (!pula && veu.style.opacity > 0) gsap.to(veu, { opacity: 0, duration: 0.3 });
+      const livre = pula ? corta(n) : solta || d < 0 ? recua(n) : null;
+      const dura = livre ? livre.duration() : Math.max(0.6, (alvo - agora) / (n - parada > 1 ? 1.7 : 1));
       parada = n;
       andaAte = performance.now() + dura * 1000;
-      mostra(NOMES[n], d, Math.max(0.3, dura - 0.95));
-      anda = gsap.to(mestra, { time: alvo, duration: dura, ease: "none" });
+      mostra(NOMES[n], d, pula ? 0.46 : Math.max(0.3, dura - 0.95));
+      anda = livre ?? gsap.to(mestra, { time: alvo, duration: dura, ease: "none" });
     };
     const aoInicio = () => {
       if (window.scrollY < window.innerHeight * 0.5) { irPara(0); return; }
       anda?.kill();
-      mestra?.time(0);
+      gsap.set(veu, { opacity: 0 });
+      if (mestra) firma(0);
       parada = 0;
       mostra("entrada", -1, 0.9);
     };
@@ -570,11 +841,11 @@ const CONFIG = {
 
     const quadro = (t, passou) => {
       if (!salao3d || !naTela || document.hidden) return;
-      const e = salao3d.estado;
-      if (e.s !== camera.s || e.abre !== camera.abre || e.px !== camera.px || e.py !== camera.py) sujo = true;
+      const e = salao3d.estado, abre = Math.max(camera.abre, fresta.v);
+      if (e.s !== camera.s || e.abre !== abre || e.luz !== camera.luz || e.px !== camera.px || e.py !== camera.py) sujo = true;
       if (!sujo) {
         seguidos = 0;
-        if (!toque && camera.abre > 0.5 && t - chama > 0.066) {
+        if (camera.abre > 0.5 && t - chama > (toque ? 0.08 : 0.05) && (!toque || t - andouEm < 45)) {
           chama = t;
           salao3d.comum.uHora.value = t;
           salao3d.desenha(true);
@@ -582,7 +853,12 @@ const CONFIG = {
         return;
       }
       salao3d.comum.uHora.value = t;
-      Object.assign(e, camera);
+      poeira.caminha((camera.s - e.s) * 0.8);
+      Object.assign(e, camera, { abre });
+      andouEm = t;
+      const pe = Math.floor(camera.pe + 0.5);
+      if (pe > pisou && !solta) sons.passo();
+      pisou = pe;
       salao3d.desenha();
       sujo = false;
       seguidos += 1;
@@ -601,8 +877,10 @@ const CONFIG = {
       acabou = true;
       const y = window.scrollY, antes = abertura.offsetHeight;
       ouve(false);
+      sons.cala();
       anda?.kill();
       clearTimeout(limite);
+      veu.remove();
       serveMesa();
       gsap.killTweensOf([conteudo, ...textos.entrada]);
       textos.entrada.forEach((el) => { el.inert = false; });
@@ -622,7 +900,7 @@ const CONFIG = {
     const carrega = async () => {
       limite = setTimeout(desiste, 20000);
       try {
-        const { criaSalao } = await import("./salao.js?v=5");
+        const { criaSalao } = await import("./salao.js?v=6");
         salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
         tela.addEventListener("salao-perdido", desiste, { once: true });
         mede();
@@ -648,7 +926,7 @@ const CONFIG = {
       }
     };
     entrada.timeScale(1.25);
-    aoCarregar(() => ["js/salao.js?v=5", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=5", "assets/3d/luz_frente_f.webp?v=5", "assets/3d/luz_moveis.webp?v=5"].forEach((href) => {
+    aoCarregar(() => ["js/salao.js?v=6", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=6", "assets/3d/luz_frente_f.webp?v=6", "assets/3d/luz_moveis.webp?v=6"].forEach((href) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
     }));
     let pediu = false;
@@ -659,7 +937,11 @@ const CONFIG = {
     };
     entrada.call(() => aoCarregar(comeca), null, 2.05);
 
+    const encosta = (v) => { if (parada === 0) gsap.to(fresta, { v, duration: v ? 0.7 : 0.45, ease: v ? "power2.out" : "power2.in", overwrite: true }); };
+    const pe = document.querySelector(".abertura__rolagem");
     if (!toque) {
+      pe.addEventListener("pointerenter", () => encosta(0.09));
+      pe.addEventListener("pointerleave", () => encosta(0));
       const px = gsap.quickTo(camera, "px", { duration: 1.4, ease: "power3.out" });
       const py = gsap.quickTo(camera, "py", { duration: 1.4, ease: "power3.out" });
       abertura.addEventListener("pointermove", (e) => {
@@ -669,6 +951,57 @@ const CONFIG = {
     }
 
     return { aoInicio: () => { if (!acabou) aoInicio(); }, visivel(on) { naTela = on; sujo = on; } };
+  }
+
+  function iniciaSom(le) {
+    const botoes = [...document.querySelectorAll("[data-som]")];
+    let ctx = null, motor = null, ligado = false, relogio = 0, sono = 0;
+    const pinta = () => botoes.forEach((b) => {
+      b.setAttribute("aria-pressed", String(ligado));
+      b.setAttribute("aria-label", ligado ? "Desligar o som do salão" : "Ligar o som do salão");
+      b.classList.toggle("is-chegando", ligado && !motor);
+      const texto = b.querySelector("[data-som-texto]");
+      if (texto) texto.textContent = ligado ? "Desligar o som" : "Ligar o som";
+    });
+    const acerta = () => {
+      clearTimeout(sono);
+      clearInterval(relogio);
+      if (!ctx || !motor) return;
+      if (ligado && !document.hidden) {
+        ctx.resume();
+        motor.ajusta(le());
+        motor.volume(1);
+        relogio = setInterval(() => motor.ajusta(le()), 120);
+        return;
+      }
+      motor.volume(0);
+      sono = setTimeout(() => ctx.suspend(), document.hidden ? 0 : 900);
+    };
+    const muda = async (sim) => {
+      ligado = sim;
+      pinta();
+      if (sim && !ctx) {
+        try {
+          ctx = new (window.AudioContext || window.webkitAudioContext)();
+          ctx.resume();
+          motor = await (await import("./som.js?v=6")).criaSom(ctx);
+        } catch (erro) {
+          console.warn("Som do salão indisponível.", erro);
+          ctx?.close();
+          ctx = null;
+          ligado = false;
+        }
+        pinta();
+      }
+      acerta();
+    };
+    botoes.forEach((b) => b.addEventListener("click", () => muda(!ligado)));
+    document.addEventListener("visibilitychange", acerta);
+    return {
+      porta() { if (ligado) motor?.porta(); },
+      passo() { if (ligado) motor?.passo(); },
+      cala() { if (ligado) muda(false); },
+    };
   }
 
   function iniciaPoeira(canvas) {
@@ -683,10 +1016,9 @@ const CONFIG = {
     sc.fillStyle = g;
     sc.fillRect(0, 0, 64, 64);
 
-    let w = 0, h = 0, dpr = 1, particulas = [], ativo = false, raf = 0;
-    const nova = (y) => ({
-      x: Math.random() * w,
-      y: y ?? Math.random() * h,
+    let w = 0, h = 0, dpr = 1, foco = 1, andou = 0, particulas = [], ativo = false, raf = 0;
+    const nova = (z, nasce = 0) => ({
+      x: (Math.random() - 0.5) * w * z / foco, y: (Math.random() - 0.5) * h * z / foco, z, nasce,
       r: 2 + Math.random() * 6,
       vy: 0.08 + Math.random() * 0.32,
       fase: Math.random() * Math.PI * 2,
@@ -696,20 +1028,30 @@ const CONFIG = {
     const medir = () => {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = canvas.clientWidth; h = canvas.clientHeight;
+      foco = Math.max(w, h) * 0.8;
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.min(70, Math.round(w / 22));
-      particulas = Array.from({ length: n }, () => nova());
+      const n = Math.min(70, Math.round(w / 22) + 12);
+      particulas = Array.from({ length: n }, () => nova(0.8 + Math.random() * 3.2, 1));
     };
     const quadro = (t) => {
       ctx.clearRect(0, 0, w, h);
+      const ds = andou;
+      andou = 0;
       for (const p of particulas) {
-        p.y -= p.vy;
-        p.x += Math.sin(t * 0.0004 + p.fase) * p.amp * 0.3;
-        if (p.y < -10) Object.assign(p, nova(h + 10));
-        const pisca = 0.55 + 0.45 * Math.sin(t * 0.0015 + p.fase);
-        ctx.globalAlpha = p.brilho * pisca;
-        ctx.drawImage(sprite, p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+        const k = foco / p.z;
+        p.z -= ds;
+        p.y -= p.vy / k;
+        p.x += Math.sin(t * 0.0004 + p.fase) * p.amp * 0.3 / k;
+        p.nasce = Math.min(1, p.nasce + 0.03);
+        const x = w / 2 + p.x * k, y = h / 2 + p.y * k;
+        if (p.z < 0.45 || p.z > 4.6 || y < -20 || x < -30 || x > w + 30 || y > h + 40) {
+          Object.assign(p, nova(ds < 0 ? 0.6 + Math.random() : 1.6 + Math.random() * 2.6));
+          continue;
+        }
+        const pisca = 0.55 + 0.45 * Math.sin(t * 0.0015 + p.fase), r = p.r * Math.min(1.9 / p.z, 2.6);
+        ctx.globalAlpha = p.brilho * pisca * p.nasce * Math.min(1, (p.z - 0.45) * 2.5);
+        ctx.drawImage(sprite, x - r, y - r, r * 2, r * 2);
       }
       raf = requestAnimationFrame(quadro);
     };
@@ -725,7 +1067,7 @@ const CONFIG = {
     new IntersectionObserver(([e]) => liga(liberada && e.isIntersecting && !document.hidden)).observe(canvas);
     document.addEventListener("visibilitychange", () => liga(liberada && !document.hidden && canvas.getBoundingClientRect().bottom > 0));
     gsap.fromTo(canvas, { opacity: 0 }, { opacity: 1, duration: 2, delay: 1 });
-    return (on) => { liberada = on; liga(on && !document.hidden); };
+    return { mostra(on) { liberada = on; liga(on && !document.hidden); }, caminha(ds) { andou += ds; } };
   }
 })();
 
@@ -839,6 +1181,33 @@ function iniciaCardapio() {
     }
   };
   botao.addEventListener("click", () => alterna(botao.getAttribute("aria-expanded") !== "true"));
+  let toque = 0;
+  grade.addEventListener("pointerdown", () => { toque = performance.now(); });
+  const voa = (check) => {
+    const foto = check.closest(".prato").querySelector(".prato__foto img, .prato__marca");
+    const item = lista.children[marcados().indexOf(check)], naTela = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.top > 80 && r.bottom < window.innerHeight;
+    };
+    const chega = [item, conta].find(naTela);
+    if (!chega || !foto.animate) return;
+    const a = foto.getBoundingClientRect(), b = chega.getBoundingClientRect(), voo = foto.cloneNode(true);
+    voo.className = "voo";
+    voo.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
+    document.body.append(voo);
+    const x = b.left + b.width / 2 - a.left - a.width / 2, y = b.top + b.height / 2 - a.top - a.height / 2;
+    voo.animate([
+      { transform: "none", opacity: 1 },
+      { transform: `translate(${x * 0.45}px, ${y * 0.45 - 70}px) scale(0.72) rotate(-4deg)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${x}px, ${y}px) scale(0.16)`, opacity: 0.35 },
+    ], { duration: 680, easing: "cubic-bezier(0.45, 0.05, 0.3, 1)" }).onfinish = () => {
+      voo.remove();
+      chega.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+    };
+  };
+  grade.addEventListener("change", (e) => {
+    if (e.target.checked && !reduz && performance.now() - toque < 900) voa(e.target);
+  });
   const abreCardapio = () => {
     if (botao.getAttribute("aria-expanded") !== "true") alterna(true);
     botao.focus({ preventScroll: true });

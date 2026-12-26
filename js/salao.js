@@ -62,6 +62,13 @@ const MATERIAIS = {
   so_reflexo: { brilho: [1, 0.43, 0.1, 2.6], lados: true },
 };
 
+const FRENTE = `
+uniform float uFrente;
+float acende( const in vec3 p, const in float menor, const in float faixa ) {
+  return p.z > 0.0 || p.y > 3.6 ? 1.0 : mix( menor, 1.0, 1.0 - smoothstep( uFrente - faixa, uFrente, - p.z ) );
+}
+`;
+
 const TREME = " float treme( vec2 p ) { float f = dot( p, vec2( 11.3, 17.9 ) ); return 0.9 + 0.1 * sin( uHora * 7.3 + f ) * sin( uHora * 3.1 + f * 2.7 ) + 0.06 * sin( uHora * 13.7 + f * 4.1 ); }";
 
 const TACA = `vec3 paraOlho = normalize( vViewPosition );
@@ -101,7 +108,7 @@ T.ShaderChunk.tonemapping_pars_fragment = T.ShaderChunk.tonemapping_pars_fragmen
   "vec3 CustomToneMapping( vec3 color ) { return color; }",
   `uniform highp sampler3D curva;
 vec3 CustomToneMapping( vec3 color ) {
-  vec3 u = clamp( ( log2( max( color, vec3( 1e-6 ) ) ) + 12.0 ) / 17.0, 0.0, 1.0 );
+  vec3 u = clamp( ( log2( max( color * toneMappingExposure, vec3( 1e-6 ) ) ) + 12.0 ) / 17.0, 0.0, 1.0 );
   vec3 s = texture( curva, u * ( 31.0 / 32.0 ) + 0.5 / 32.0 ).rgb;
   return mix( s / 12.92, pow( ( s + 0.055 ) / 1.055, vec3( 2.4 ) ), step( vec3( 0.04045 ), s ) );
 }`,
@@ -119,6 +126,12 @@ const LUZ_ASSADA = `
   #else
     vec3 luzAqui = vLuz;
   #endif
+  #ifdef DUAS
+    float aceso = 1.0;
+  #else
+    float aceso = vMundo.z > 0.0 ? 1.0 : mix( 0.24, 1.0, 1.0 - smoothstep( uFrente - 7.0, uFrente, - vMundo.z ) );
+  #endif
+  luzAqui *= aceso * ( 1.0 + 0.045 * sin( uHora * 5.3 + vMundo.z * 0.9 ) * sin( uHora * 2.1 + vMundo.x * 1.3 ) );
   irradiance += luzAqui;
 #endif
 #if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )
@@ -130,11 +143,12 @@ const LUZ_ASSADA = `
     #else
       float sombra = smoothstep( 0.0, uMeia, dot( luzAqui, vec3( 0.2126, 0.7152, 0.0722 ) ) );
     #endif
-    radiance += reflexo( geometryViewDir, geometryNormal, material.roughness ) * mix( uPiso, 1.0, sombra );
+    sombra = mix( uPiso, 1.0, sombra ) * mix( 0.4, 1.0, aceso );
+    radiance += reflexo( geometryViewDir, geometryNormal, material.roughness ) * sombra;
     vec3 direta = luzAqui * RECIPROCAL_PI * uDireta;
     radiance += direta;
     #ifdef USE_CLEARCOAT
-      clearcoatRadiance += reflexo( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ) * mix( uPiso, 1.0, sombra ) + direta;
+      clearcoatRadiance += reflexo( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ) * sombra + direta;
     #endif
   #endif
 #endif
@@ -146,6 +160,8 @@ varying vec3 vMundo;
 uniform float uMeia;
 uniform float uPiso;
 uniform float uDireta;
+uniform float uFrente;
+uniform float uHora;
 #ifdef DUAS
   uniform sampler2D tFechada;
   uniform float uFechada;
@@ -235,6 +251,7 @@ export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
     uNitidez: { value: 260 },
     uAbre: { value: 1 },
     uHora: { value: 0 },
+    uFrente: { value: 99 },
     tFechada: { value: null },
     uFechada: { value: 0 },
   };
@@ -312,19 +329,26 @@ export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
     if (d.brilho) {
       const [r, g, b, f] = d.brilho;
       m = new T.MeshBasicMaterial({ color: new T.Color().setRGB(r * f, g * f, b * f), side: d.lados ? T.DoubleSide : T.FrontSide });
-      const treme = nome === "chama";
+      const treme = nome === "chama", parado = /^(so_reflexo|cartao_)/.test(nome);
       m.onBeforeCompile = (s) => {
         s.uniforms.curva = comum.curva;
-        if (!treme) return;
+        if (parado) return;
         s.uniforms.uHora = comum.uHora;
+        s.uniforms.uFrente = comum.uFrente;
         s.vertexShader = s.vertexShader
-          .replace("#include <common>", "#include <common>\nuniform float uHora; varying float vTreme;" + TREME)
-          .replace("#include <project_vertex>", "#include <project_vertex>\nvTreme = treme( ( modelMatrix * vec4( transformed, 1.0 ) ).xz );");
+          .replace("#include <common>", "#include <common>\nuniform float uHora; varying float vTreme;" + TREME + FRENTE)
+          .replace("#include <project_vertex>", `#include <project_vertex>
+#ifdef USE_INSTANCING
+  vec3 noMundo = ( modelMatrix * instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
+#else
+  vec3 noMundo = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
+#endif
+vTreme = ${treme ? "treme( noMundo.xz ) * acende( noMundo, 0.0, 1.6 )" : "acende( noMundo, 0.12, 5.0 )"};`);
         s.fragmentShader = s.fragmentShader
           .replace("#include <common>", "#include <common>\nvarying float vTreme;")
           .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vTreme;");
       };
-      m.customProgramCacheKey = () => (treme ? "chama" : "brilho");
+      m.customProgramCacheKey = () => (treme ? "chama" : parado ? "brilho" : "acende");
     } else {
       const fisico = d.ior || d.verniz;
       const o = { roughness: d.r ?? 1, metalness: d.m ?? 0, side: d.lados ? T.DoubleSide : T.FrontSide };
@@ -453,8 +477,8 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   geoHalo.setAttribute("vivo", new T.Float32BufferAttribute(vivo, 1));
   const halo = new T.Points(geoHalo, new T.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
-    uniforms: { uPx: { value: 1 }, uForca: { value: 0.2 }, uHora: comum.uHora },
-    vertexShader: "attribute float tam; attribute float vivo; uniform float uPx; uniform float uHora; varying float vF;" + TREME + " void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * v; float d = max( -v.z, 0.4 ); gl_PointSize = clamp( tam * 0.34 * uPx / d, 2.0, 420.0 ); vF = smoothstep( 0.35, 1.2, d ) * mix( 1.5, treme( position.xz ), vivo ); }",
+    uniforms: { uPx: { value: 1 }, uForca: { value: 0.2 }, uHora: comum.uHora, uFrente: comum.uFrente },
+    vertexShader: "attribute float tam; attribute float vivo; uniform float uPx; uniform float uHora; varying float vF;" + TREME + FRENTE + " void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); gl_Position = projectionMatrix * v; float d = max( -v.z, 0.4 ); gl_PointSize = clamp( tam * 0.34 * uPx / d, 2.0, 420.0 ); vF = smoothstep( 0.35, 1.2, d ) * mix( 1.5, treme( position.xz ) * acende( position, 0.0, 1.6 ), vivo ); }",
     fragmentShader: "uniform float uForca; varying float vF; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; float a = pow( max( 1.0 - r, 0.0 ), 2.6 ); gl_FragColor = vec4( vec3( 1.0, 0.62, 0.24 ) * a * uForca * vF, 1.0 ); }",
   }));
   halo.renderOrder = 3;
@@ -486,6 +510,34 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   facho.renderOrder = 3;
   cena.add(facho);
 
+  const VAO = 1.21, brilhoPorta = { uAbre: comum.uAbre, uHora: comum.uHora, uForca: { value: 1 } };
+  const vazando = [0.16, 0.8, 1.7].map((z, i) => {
+    const l = 2.3 + i * 0.25, plano = new T.BufferGeometry();
+    plano.setAttribute("position", new T.Float32BufferAttribute([-l, -0.35, 0, l, -0.35, 0, l, 3.75, 0, -l, 3.75, 0], 3));
+    plano.setIndex([0, 1, 2, 0, 2, 3]);
+    const o = new T.Mesh(plano, new T.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false, blending: T.AdditiveBlending,
+      uniforms: { ...brilhoPorta, uLonge: { value: i } },
+      vertexShader: "varying vec2 vP; varying float vD; void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); vP = position.xy; vD = - v.z; gl_Position = projectionMatrix * v; }",
+      fragmentShader: `uniform float uAbre; uniform float uHora; uniform float uForca; uniform float uLonge; varying vec2 vP; varying float vD;
+void main() {
+  float meio = ${VAO.toFixed(2)} * sin( uAbre * 1.5708 ) * ( 1.0 + uLonge * 0.14 );
+  float solto = mix( 0.045, 0.42, smoothstep( 0.0, 0.5, uAbre ) ) * ( 1.0 + uLonge * 0.5 );
+  float x = exp( - max( abs( vP.x ) - meio, 0.0 ) / solto );
+  float y = smoothstep( 3.35, 2.7, vP.y ) * smoothstep( - 0.1, 0.25, vP.y );
+  float chao = exp( - abs( vP.y - 0.03 ) / 0.05 ) * smoothstep( ${VAO.toFixed(2)}, 0.7, abs( vP.x ) ) * ( 1.0 - smoothstep( 0.0, 0.3, uAbre ) );
+  float vida = 0.93 + 0.07 * sin( uHora * 2.7 ) * sin( uHora * 1.3 + 1.0 );
+  float pouco = uLonge > 0.5 ? smoothstep( 0.02, 0.35, uAbre ) : 1.0;
+  float a = ( x * y * mix( 0.34, 0.052, smoothstep( 0.0, 0.4, uAbre ) ) + chao * 0.4 * ( 1.0 - min( uLonge, 1.0 ) ) ) * pouco * vida;
+  gl_FragColor = vec4( vec3( 1.0, 0.6, 0.25 ) * a * uForca * smoothstep( 0.3, 2.2, vD ), 1.0 );
+}`,
+    }));
+    o.position.z = z;
+    o.renderOrder = 4;
+    cena.add(o);
+    return o;
+  });
+
   const folhas = pecas.flatMap((o) => {
     const lado = /folha([ED])/.exec(o.name)?.[1];
     return lado ? [{ o, s: lado === "D" ? 1 : -1, base: o.matrix.clone() }] : [];
@@ -503,7 +555,7 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   const pmrem = new T.PMREMGenerator(gl);
   cena.background = fundo;
   so.forEach((o) => { o.visible = true; });
-  [...vidros, ...cristais, halo, facho].forEach((o) => { o.visible = false; });
+  [...vidros, ...cristais, halo, facho, ...vazando].forEach((o) => { o.visible = false; });
   const vazio = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType });
   comum.tEspelho.value = vazio.texture;
   const lado3d = leve ? 128 : 256;
@@ -528,7 +580,7 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   nulo.dispose();
   pmrem.dispose();
   so.forEach((o) => { o.visible = false; });
-  [...vidros, ...cristais, halo, facho].forEach((o) => { o.visible = true; });
+  [...vidros, ...cristais, halo, facho, ...vazando].forEach((o) => { o.visible = true; });
   gltf.scene.clear();
 
   const alvoEspelho = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, samples: 0 });
@@ -536,7 +588,7 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   const camE = new T.PerspectiveCamera();
   const meiaTela = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   const dir = new T.Vector3();
-  const foraDoEspelho = [...piso, ...vidros, ...miudos, halo, facho];
+  const foraDoEspelho = [...piso, ...vidros, ...miudos, halo, facho, ...vazando.slice(1)];
 
   const eixo = PONTOS.map(({ p, a }) => {
     const de = DO_BLENDER(...p), para = DO_BLENDER(...a);
@@ -562,7 +614,12 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
     });
   };
 
-  const estado = { s: 0, abre: 0, px: 0, py: 0, l: 1, a: 1, dpr: 1, sujo: true, pose: null };
+  const anda = (n) => {
+    const fase = n * Math.PI, perto = Math.min(...[0, 7, 10, 18].map((x) => Math.abs(n - x))), forca = Math.min(1, perto / 1.2);
+    return { forca: forca * forca * (3 - 2 * forca), sobe: Math.sin(fase) ** 2 - 0.5, balanca: Math.sin(fase) };
+  };
+
+  const estado = { s: 0, abre: 0, luz: 0, pe: 0, ginga: 1, px: 0, py: 0, l: 1, a: 1, dpr: 1, sujo: true, pose: null };
   const p = new T.Vector3(), a = new T.Vector3(), lado = new T.Vector3();
 
   const borda = (i, prop) => {
@@ -605,9 +662,12 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
       camera.up.set(0, 1, 0);
       camera.lookAt(a);
       lado.set(1, 0, 0).applyQuaternion(camera.quaternion);
-      camera.position.addScaledVector(lado, estado.px * 0.06);
-      camera.position.y += estado.py * 0.035;
+      const passo = anda(estado.pe);
+      passo.forca *= estado.ginga;
+      camera.position.addScaledVector(lado, estado.px * 0.06 + passo.balanca * passo.forca * 0.014);
+      camera.position.y += estado.py * 0.035 + passo.sobe * passo.forca * 0.026;
       camera.lookAt(a);
+      camera.rotateZ(passo.balanca * passo.forca * -0.0022);
       [l, r, t, b] = passa((i) => borda(i, prop), s);
     }
     const n = camera.near;
@@ -644,6 +704,7 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
     gl.info.autoReset = false; gl.info.reset();
     if (!parado) {
       abrePortas(estado.abre);
+      comum.uFrente.value = estado.pose ? 99 : 1.5 + estado.luz * 34;
       posiciona();
       refletePiso();
     }
@@ -663,19 +724,19 @@ gl_FragColor = vec4( outgoingLight, clamp( ${d.vidro.toFixed(3)} + borda * 0.35,
   };
 
   const prova = async () => {
-    const c = gl.getContext(), px = new Uint8Array(4), antes = [estado.s, estado.abre], tempos = [];
+    const c = gl.getContext(), px = new Uint8Array(4), antes = [estado.s, estado.abre, estado.luz], tempos = [];
     for (const x of texturas.values()) { gl.initTexture(await x); await respira(); }
     pecas.forEach((o) => { o.frustumCulled = false; });
     for (let volta = 0; volta < 2; volta++) for (const u of volta ? [9, 6, 4, 2, 0] : [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]) {
       await new Promise(requestAnimationFrame);
-      estado.s = NOS[u]; estado.abre = Math.min(1, u / 2);
+      estado.s = NOS[u]; estado.abre = Math.min(1, u / 2); estado.luz = 1;
       const t = performance.now();
       desenha();
       c.readPixels(0, 0, 1, 1, c.RGBA, c.UNSIGNED_BYTE, px);
       if (volta) tempos.push(performance.now() - t);
       else if (u === 9) pecas.forEach((o) => { o.frustumCulled = true; });
     }
-    [estado.s, estado.abre] = antes; estado.sujo = true;
+    [estado.s, estado.abre, estado.luz] = antes; estado.sujo = true;
     return tempos.sort((x, y) => x - y)[2];
   };
 

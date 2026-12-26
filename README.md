@@ -5,10 +5,13 @@ Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `
 
 ## Estrutura
 
-- `index.html` — abertura (salão em 3D: a porta se abre e cada gesto leva a uma parada; sem 3D, a mesa é servida ao rolar), Nossa cozinha (sobre a toalha de linho), A experiência,
+- `index.html` — abertura (salão em 3D: a porta se abre e cada gesto leva a uma parada; sem 3D, a mesa é servida ao rolar), Nossa cozinha (no pergaminho que se abre), A experiência,
   Contato (WhatsApp) e rodapé
 - `css/style.css` — tokens de cor, tipografia (EB Garamond + Lato) e layout
 - `js/main.js` — configuração do WhatsApp, animações e formulário
+- `js/salao.js` — o salão em 3D: luz que acende conforme a pessoa entra, porta, câmera e passos
+- `js/som.js` e `assets/som/` — piano ao fundo, conversa, porta, passos e taças; só baixa quando a pessoa liga o som.
+  Os sons foram sintetizados para este projeto, sem gravação de terceiros
 - `assets/img/` — imagens otimizadas (webp + jpg de reserva)
 - `assets/raw/` — arquivos originais, não servidos pela página
 
