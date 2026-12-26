@@ -474,6 +474,9 @@ em { font-style: italic; }
 }
 .cenas-ativas .cenas { position: relative; height: 150vh; height: 150svh; pointer-events: none; }
 .cenas-ativas .cenas__palco { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.cenas__parede { position: absolute; inset: 0; overflow: hidden; background: #1a120b; pointer-events: none; }
+.cenas__parede::after { content: ""; position: absolute; inset: 0; background: var(--parede); }
+.fora-da-abertura .cenas__parede { visibility: hidden; }
 .cenas-ativas .contato { overflow-x: clip; }
 .cenas-ativas .experiencia { position: absolute; inset: 0; display: grid; align-items: center; background: none; pointer-events: auto; }
 .cenas-ativas .experiencia__inner { width: 100%; padding-block: calc(var(--topo-h) + var(--cornija-h) + 20px) 24px; }
@@ -483,9 +486,9 @@ em { font-style: italic; }
 .cenas-ativas .toalha::after { content: ""; position: absolute; inset: 0 14px 0 auto; border-right: 1px dashed var(--ouro-escuro); }
 .cenas-ativas .galeria { width: 100%; max-width: calc((100svh - var(--topo-h) - var(--cornija-h) - 100px) * 1.38); justify-self: end; }
 .cenas-ativas .experiencia__foto { width: 100%; max-width: calc((100svh - var(--topo-h) - var(--cornija-h) - 90px) * 0.8); justify-self: end; }
-.cenas-ativas .contato { z-index: 3; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
-.cenas-ativas .contato__inner { position: sticky; top: 0; pointer-events: auto; padding-top: calc(var(--topo-h) + var(--cornija-h) + 40px); }
-.cenas-ativas .contato__espaco { display: block; height: 10vh; height: 10svh; }
+.cenas-ativas .contato { z-index: 3; margin-top: -150vh; margin-top: -150svh; pointer-events: none; }
+.cenas-ativas .contato__inner { position: sticky; top: 0; min-height: 100vh; min-height: 100svh; pointer-events: auto; padding-top: calc(var(--topo-h) + var(--cornija-h) + 40px); }
+.cenas-ativas .contato__espaco { display: block; height: 50vh; height: 50svh; }
 .cenas-ativas .contato__inner--cardapio { row-gap: 36px; }
 .cenas-ativas .pedido__linha { grid-template-columns: 1fr; }
 .contato__inner {

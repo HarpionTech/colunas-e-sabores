@@ -64,19 +64,20 @@ const CONFIG = {
     gsap.ticker.lagSmoothing(0);
   }
 
-  let rolandoAte = 0, passeio = null;
+  let rolandoAte = 0, passeio = null, cenas = null;
   const rola = (y, { duration = 1.6, onComplete } = {}) => {
     rolandoAte = performance.now() + duration * 1000 + 120;
+    cenas?.segue(y);
     lenis.scrollTo(y, { duration, lock: true, force: true, easing: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2), onComplete });
   };
 
   const destino = (id, alvo = document.querySelector(id)) => {
     const topoDe = (el) => el.getBoundingClientRect().top + window.scrollY;
     if (doc.classList.contains("cenas-ativas")) {
-      const cenas = topoDe(document.querySelector("[data-cenas]"));
-      if (id === "#cozinha") return cenas + 1;
-      if (id === "#experiencia") return cenas + window.innerHeight * 0.3;
-      if (id === "#contato") return topoDe(alvo) + window.innerHeight * 0.05;
+      const comeco = topoDe(document.querySelector("[data-cenas]"));
+      if (id === "#cozinha") return comeco + 1;
+      if (id === "#experiencia") return comeco + window.innerHeight * 0.3;
+      if (id === "#contato") return comeco + window.innerHeight * 0.48;
     }
     return topoDe(alvo) - topoAltura() + 1;
   };
@@ -214,6 +215,7 @@ const CONFIG = {
   const palcoAbertura = document.querySelector(".abertura__palco");
   const mostraAbertura = (on) => {
     palcoAbertura.style.visibility = on ? "" : "hidden";
+    doc.classList.toggle("fora-da-abertura", !on);
     poeira(on);
     passeio?.visivel(on);
   };
@@ -257,36 +259,84 @@ const CONFIG = {
 
   mm.add(palco, () => {
     doc.classList.add("cenas-ativas");
+    const caixa = document.querySelector("[data-cenas]");
     const cozinha = document.querySelector(".cozinha");
     const experiencia = document.querySelector(".experiencia");
+    const miolo = document.querySelector(".experiencia__inner");
     const contato = document.querySelector(".contato__inner");
+    const parede = document.querySelector(".fundo-salao").cloneNode(true);
+    parede.className = "cenas__parede";
+    caixa.firstElementChild.prepend(parede);
+    const lado = { x: 0 };
+    let alvo = 0, mira = 0, medida = { inicio: 0, alto: 0 };
 
-    const entraExperiencia = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
-      .fromTo(cozinha, { xPercent: 0, visibility: "visible" }, { xPercent: -104, duration: 1.05, ease: "power3.inOut" }, 0)
-      .fromTo(experiencia, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0)
-      .fromTo(".experiencia__inner", { x: () => window.innerWidth * 0.16 }, { x: 0, duration: 1.15 }, 0.2)
-      .from(".experiencia__passos", { autoAlpha: 0, y: 24, duration: 0.8 }, 0.65)
-      .set(cozinha, { visibility: "hidden" }, 1.06);
+    const topoCenas = () => caixa.getBoundingClientRect().top + window.scrollY;
+    const painelEm = (y) => {
+      const desce = (y - topoCenas()) / window.innerHeight;
+      return desce >= 0.39 ? 2 : desce >= 0.15 ? 1 : 0;
+    };
+    const desloca = (el, vw) => { el.style.transform = vw ? `translate3d(${vw}vw, 0, 0)` : ""; };
+    const poe = () => {
+      const { x } = lado;
+      desloca(cozinha, -104 * Math.min(x, 1));
+      desloca(miolo, (1 - x) * 100);
+      desloca(contato, (2 - x) * 100);
+      cozinha.style.visibility = x < 1 ? "" : "hidden";
+      experiencia.style.visibility = x > 0 && x < 2 ? "" : "hidden";
+      contato.style.visibility = x > 1 ? "" : "hidden";
+    };
+    const fixa = (n) => {
+      gsap.killTweensOf(lado);
+      alvo = lado.x = n;
+      poe();
+    };
+    const painel = (n) => {
+      if (n === alvo) return;
+      alvo = n;
+      gsap.to(lado, { x: n, duration: Math.abs(n - lado.x) > 1.2 ? 1.4 : 1, ease: "power2.inOut", overwrite: true, onUpdate: poe });
+    };
+    const cruza = (n) => () => painel(performance.now() < rolandoAte ? mira : n);
 
-    gsap.set(contato, { autoAlpha: 0 });
-    const entraContato = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
-      .fromTo(".experiencia__inner", { x: 0, autoAlpha: 1 }, { x: () => -window.innerWidth * 0.14, autoAlpha: 0, duration: 0.42, ease: "power2.in", immediateRender: false }, 0)
-      .fromTo(contato, { autoAlpha: 0, x: () => window.innerWidth * 0.16 }, { autoAlpha: 1, x: 0, duration: 0.95 }, 0.4)
-      .from(".pedido", { x: 70, duration: 1 }, 0.4);
+    cenas = {
+      segue(y) {
+        const inicio = topoCenas(), alto = window.innerHeight, agora = window.scrollY;
+        mira = y < inicio - 4 ? alvo : painelEm(y);
+        if (agora < inicio - alto * 0.97) fixa(mira);
+        else if (agora >= inicio - 4 && agora <= inicio + alto * 0.48 + 6) painel(mira);
+      },
+    };
 
-    ScrollTrigger.create({
-      trigger: "[data-cenas]", start: "top top-=20%",
-      onEnter: () => entraExperiencia.timeScale(1).play(),
-      onLeaveBack: () => { entraContato.progress(0).pause(); entraExperiencia.timeScale(1.6).reverse(); },
-    });
-    ScrollTrigger.create({
-      trigger: "[data-contato]", start: "top 10%",
-      onEnter: () => { entraExperiencia.progress(1).pause(); entraContato.timeScale(1).play(); },
-      onLeaveBack: () => entraContato.timeScale(1.6).reverse(),
-    });
+    ScrollTrigger.create({ trigger: caixa, start: "top top-=15%", onEnter: cruza(1), onLeaveBack: cruza(0) });
+    ScrollTrigger.create({ trigger: caixa, start: "top top-=39%", onEnter: cruza(2), onLeaveBack: cruza(1) });
+    ScrollTrigger.create({ trigger: caixa, start: "top 97%", onLeaveBack: () => fixa(0) });
+
+    const guarda = () => { medida = { inicio: topoCenas(), alto: window.innerHeight }; };
+    const mantem = () => {
+      const y = window.scrollY, { inicio, alto } = medida;
+      if (lenis && y >= inicio - 4 && y <= inicio + alto * 0.48 + 6) {
+        mira = alvo;
+        rolandoAte = performance.now() + 600;
+        lenis.scrollTo(destino(["#cozinha", "#experiencia", "#contato"][alvo]), { immediate: true, force: true });
+      }
+      guarda();
+    };
+    window.addEventListener("resize", mantem);
 
     ScrollTrigger.refresh();
-    return () => doc.classList.remove("cenas-ativas");
+    fixa(painelEm(window.scrollY));
+    guarda();
+    window.addEventListener("load", guarda, { once: true });
+    ScrollTrigger.addEventListener("refresh", guarda);
+    return () => {
+      cenas = null;
+      window.removeEventListener("resize", mantem);
+      window.removeEventListener("load", guarda);
+      ScrollTrigger.removeEventListener("refresh", guarda);
+      gsap.killTweensOf(lado);
+      parede.remove();
+      [cozinha, miolo, contato, experiencia].forEach((el) => { el.style.transform = el.style.visibility = ""; });
+      doc.classList.remove("cenas-ativas");
+    };
   });
 
   mm.add(`not all and ${palco}`, () => {
@@ -382,8 +432,8 @@ const CONFIG = {
       if (ocupado()) return;
       const t = trilho(), i = lugar(t);
       if (i > 0) {
-        if (d > 0 && i < t.length) rola(t[i], { duration: 1.15 });
-        else if (d < 0) rola(i > 1 ? t[i - 2] : 0, { duration: 1.15 });
+        if (d > 0 && i < t.length) rola(t[i], { duration: 1 });
+        else if (d < 0) rola(i > 1 ? t[i - 2] : 0, { duration: i > 1 ? 1 : 1.15 });
       } else if (d > 0 && parada === NOMES.length - 1) rola(t[0], { duration: 1.25 });
       else irPara(parada + d);
     };
@@ -391,13 +441,16 @@ const CONFIG = {
     let ultimo = 0, forca = 0, chegou = false;
     const roda = (e) => {
       if (e.ctrlKey) return;
-      const agora = performance.now(), d = Math.abs(e.deltaY);
+      const t = trilho(), i = lugar(t), fim = t[t.length - 1];
+      const deitado = t.length > 1 && i > 0 && Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (deitado && e.target.closest?.(".abas")) return;
+      const delta = deitado ? e.deltaX : e.deltaY;
+      const agora = performance.now(), d = Math.abs(delta);
       const novo = agora - ultimo > 160 || d > forca * 1.6 + 4;
       ultimo = agora;
       forca = d;
-      const t = trilho(), fim = t[t.length - 1];
-      if (lugar(t) === t.length) {
-        const sobe = e.deltaY < 0 && Math.max(lenis.targetScroll ?? 0, window.scrollY) + e.deltaY * 0.9 <= fim;
+      if (i === t.length) {
+        const sobe = delta < 0 && Math.max(lenis.targetScroll ?? 0, window.scrollY) + (deitado ? 0 : delta * 0.9) <= fim + (deitado ? 6 : 0);
         if (novo && !ocupado()) chegou = false;
         if (!sobe && !chegou && !ocupado()) return;
         e.preventDefault();
@@ -409,7 +462,7 @@ const CONFIG = {
       }
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (novo && d > 3) { passo(Math.sign(e.deltaY)); chegou = true; }
+      if (novo && d > 3 && !(deitado && i === 1 && delta < 0)) { passo(Math.sign(delta)); chegou = true; }
     };
 
     const emCampo = (el) => el.closest?.("input, select, textarea");
@@ -441,7 +494,9 @@ const CONFIG = {
     const larga = (e) => {
       if (!preso) return;
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      const t = trilho(), i = lugar(t);
       if (Math.abs(dy) > 36 && Math.abs(dy) > Math.abs(dx)) passo(dy < 0 ? 1 : -1);
+      else if (Math.abs(dx) > 48 && t.length > 1 && i > 0 && (i > 1 || dx < 0)) passo(dx < 0 ? 1 : -1);
       preso = false;
     };
 
@@ -567,7 +622,7 @@ const CONFIG = {
     const carrega = async () => {
       limite = setTimeout(desiste, 20000);
       try {
-        const { criaSalao } = await import("./salao.js?v=4");
+        const { criaSalao } = await import("./salao.js?v=5");
         salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
         tela.addEventListener("salao-perdido", desiste, { once: true });
         mede();
@@ -593,7 +648,7 @@ const CONFIG = {
       }
     };
     entrada.timeScale(1.25);
-    aoCarregar(() => ["js/salao.js?v=4", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=4", "assets/3d/luz_frente_f.webp?v=4", "assets/3d/luz_moveis.webp?v=4"].forEach((href) => {
+    aoCarregar(() => ["js/salao.js?v=5", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=5", "assets/3d/luz_frente_f.webp?v=5", "assets/3d/luz_moveis.webp?v=5"].forEach((href) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
     }));
     let pediu = false;
