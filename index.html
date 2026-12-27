@@ -29,9 +29,9 @@
 
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/eb-garamond-normal-400-700-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/lato-normal-400-latin.woff2" crossorigin>
-  <script>((c,n)=>{const r=n.connection||{};if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;c.add("js-motion");if(window.WebGL2RenderingContext&&!r.saveData&&!/2g|3g/.test(r.effectiveType||"")&&(n.deviceMemory||8)>=4&&(n.hardwareConcurrency||8)>=4)c.add("tem-salao")})(document.documentElement.classList,navigator)</script>
+  <script>((c,n,w)=>{const q=matchMedia("(prefers-reduced-motion: reduce)").matches,s=w.WebGL2RenderingContext&&(n.deviceMemory||8)>=2;let v=false;try{v=localStorage.getItem("movimento")==="sim"}catch{}if(w.AudioContext||w.webkitAudioContext)c.add("tem-som");if(q&&v)c.add("com-movimento");if(s)c.add("tem-salao");if(s||v||!q)c.add("js-motion")})(document.documentElement.classList,navigator,window)</script>
   <link rel="stylesheet" href="css/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=7">
+  <link rel="stylesheet" href="css/style.css?v=8">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -147,7 +147,7 @@
             <form class="agenda" data-agenda novalidate>
               <div class="agenda__campo">
                 <label for="agenda-data">Data prevista</label>
-                <input id="agenda-data" name="data" type="date" required>
+                <span class="quando"><input id="agenda-data" name="data" type="date" required></span>
               </div>
               <div class="agenda__campo">
                 <label for="agenda-pessoas">Pessoas</label>
@@ -280,7 +280,7 @@
       <div class="contato__inner contato__inner--cardapio">
         <div class="contato__chamada" data-revela>
           <h2 id="titulo-contato" class="titulo-2"><em>Seu próximo encontro começa aqui.</em></h2>
-          <p class="texto">Marque os pratos que combinam com o seu encontro, preencha três dados e a mensagem chega pronta no WhatsApp. Valores e disponibilidade são confirmados no orçamento.</p>
+          <p class="texto">Marque os pratos que combinam com o seu encontro, preencha quatro dados e a mensagem chega pronta no WhatsApp. Valores e disponibilidade são confirmados no orçamento.</p>
         </div>
 
         <div class="escolha" data-revela>
@@ -329,11 +329,51 @@
             </select>
             <p class="campo__erro" id="tipo-erro" hidden>Escolha o tipo de encontro.</p>
           </div>
+          <div class="campo">
+            <label for="data">Data prevista</label>
+            <span class="quando"><input id="data" name="data" type="date" required></span>
+            <p class="campo__erro" id="data-erro" hidden>Informe uma data a partir de hoje.</p>
+          </div>
           <div class="pedido__linha">
             <div class="campo">
-              <label for="data">Data prevista</label>
-              <input id="data" name="data" type="date" required>
-              <p class="campo__erro" id="data-erro" hidden>Informe uma data a partir de hoje.</p>
+              <label for="horario">Horário</label>
+              <select id="horario" name="horario" required aria-describedby="horario-dica">
+                <option value="">Selecione</option>
+                  <optgroup label="Almoço">
+                    <option>11h</option>
+                    <option>11h30</option>
+                    <option>12h</option>
+                    <option>12h30</option>
+                    <option>13h</option>
+                    <option>13h30</option>
+                    <option>14h</option>
+                    <option>14h30</option>
+                  </optgroup>
+                  <optgroup label="Tarde">
+                    <option>15h</option>
+                    <option>15h30</option>
+                    <option>16h</option>
+                    <option>16h30</option>
+                    <option>17h</option>
+                    <option>17h30</option>
+                  </optgroup>
+                  <optgroup label="Jantar">
+                    <option>18h</option>
+                    <option>18h30</option>
+                    <option>19h</option>
+                    <option>19h30</option>
+                    <option>20h</option>
+                    <option>20h30</option>
+                    <option>21h</option>
+                    <option>21h30</option>
+                    <option>22h</option>
+                    <option>22h30</option>
+                    <option>23h</option>
+                  </optgroup>
+                <option value="a combinar">A combinar</option>
+              </select>
+              <p class="campo__dica" id="horario-dica">Hora de servir à mesa.</p>
+              <p class="campo__erro" id="horario-erro" hidden>Escolha a hora de servir.</p>
             </div>
             <div class="campo">
               <label for="pessoas">Pessoas</label>
@@ -375,6 +415,6 @@
   <script src="js/vendor/gsap.min.js" defer></script>
   <script src="js/vendor/ScrollTrigger.min.js" defer></script>
   <script src="js/vendor/lenis.min.js" defer></script>
-  <script src="js/main.js?v=6" defer onerror="document.documentElement.classList.remove('js-motion','tem-salao')"></script>
+  <script src="js/main.js?v=7" defer onerror="document.documentElement.classList.remove('js-motion','tem-salao','tem-som')"></script>
 </body>
 </html>

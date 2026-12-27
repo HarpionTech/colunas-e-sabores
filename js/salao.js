@@ -2,7 +2,7 @@ import * as T from "./vendor/three-salao.min.js";
 
 const BASE = new URL("../assets/3d/", import.meta.url).href;
 const VENDOR = new URL("./vendor/", import.meta.url).href;
-const VERSAO = new URL(import.meta.url).search;
+const VERSAO = `?v=${new URL(import.meta.url).searchParams.get("v")}`;
 const DO_BLENDER = (x, y, z) => new T.Vector3(x, z, -y);
 
 const MATERIAIS = {
@@ -232,7 +232,7 @@ export async function criaSalao({ canvas, leve = false, dprMax = 1.75 }) {
   gl.toneMapping = T.CustomToneMapping;
   gl.setClearColor(0x11110e, 1);
   let perdido = false;
-  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; canvas.dispatchEvent(new Event("salao-perdido")); });
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); perdido = true; });
 
   const cena = new T.Scene();
   const fundo = new T.Color().setRGB(0.01, 0.006, 0.003);

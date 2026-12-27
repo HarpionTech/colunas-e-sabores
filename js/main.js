@@ -41,11 +41,19 @@ const CONFIG = {
   ],
 };
 
+const poucoMovimento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.classList.contains("com-movimento");
+const anota = {
+  le(chave) { try { return Number(sessionStorage.getItem(chave)) || 0; } catch { return 0; } },
+  poe(chave, n) { try { if (n) sessionStorage.setItem(chave, n); else sessionStorage.removeItem(chave); } catch { return; } },
+};
+
 (() => {
   const doc = document.documentElement;
-  const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const calmo = poucoMovimento();
   const temGsap = typeof window.gsap !== "undefined" && typeof window.ScrollTrigger !== "undefined";
-  const animar = temGsap && !reduz;
+  const usaSalao = temGsap && typeof window.Lenis !== "undefined" && doc.classList.contains("tem-salao") && podeSalao();
+  const animar = temGsap && (!calmo || usaSalao);
+  doc.classList.toggle("tem-salao", usaSalao);
 
   const topo = document.querySelector("[data-topo]");
   const topoAltura = () => topo.offsetHeight + (document.querySelector(".cornija")?.offsetHeight || 0);
@@ -54,11 +62,11 @@ const CONFIG = {
 
   const serveMesa = () => document.querySelectorAll("[data-servida]").forEach((img) => { img.src = img.dataset.src; });
   const aoCarregar = (f) => (document.readyState === "complete" ? f() : window.addEventListener("load", f, { once: true }));
-  if (!doc.classList.contains("tem-salao")) aoCarregar(serveMesa);
+  if (!usaSalao) aoCarregar(serveMesa);
 
   let lenis = null;
   if (animar && typeof window.Lenis !== "undefined") {
-    lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
+    lenis = new window.Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: !calmo });
     lenis.on("scroll", window.ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
@@ -66,8 +74,13 @@ const CONFIG = {
 
   let rolandoAte = 0, passeio = null, cenas = null;
   const rola = (y, { duration = 1.6, onComplete } = {}) => {
-    rolandoAte = performance.now() + duration * 1000 + 120;
+    rolandoAte = performance.now() + (calmo ? 0 : duration * 1000) + 120;
     cenas?.segue(y);
+    if (calmo) {
+      lenis.scrollTo(y, { immediate: true, force: true });
+      onComplete?.();
+      return;
+    }
     lenis.scrollTo(y, { duration, lock: true, force: true, easing: (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2), onComplete });
   };
 
@@ -99,7 +112,7 @@ const CONFIG = {
         if (id === "#inicio") passeio?.aoInicio();
         rola(id === "#inicio" ? 0 : destino(id, alvo), { onComplete: focar });
       } else {
-        alvo.scrollIntoView({ behavior: reduz ? "auto" : "smooth" });
+        alvo.scrollIntoView({ behavior: calmo ? "auto" : "smooth" });
         focar();
       }
       history.replaceState(null, "", id);
@@ -114,6 +127,10 @@ const CONFIG = {
   atualizaTopo();
 
   const abreCardapio = iniciaPedido();
+
+  const somDeFora = () => ({ abre: 0.55, fundo: 0.35, fora: window.scrollY > window.innerHeight * 0.6 });
+  let leSom = somDeFora;
+  const sons = iniciaSom(() => leSom());
 
   const videos = [...document.querySelectorAll("[data-video]")];
   const ICONE_PAUSA = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
@@ -142,7 +159,7 @@ const CONFIG = {
     desenha();
     v.parentElement.appendChild(botao);
   });
-  if (!reduz && "IntersectionObserver" in window) {
+  if (!calmo && "IntersectionObserver" in window) {
     const observa = new IntersectionObserver((entradas) => {
       entradas.forEach(({ target, isIntersecting }) => {
         if (isIntersecting && !target.dataset.pausadoPeloUsuario) {
@@ -157,8 +174,7 @@ const CONFIG = {
   }
 
   if (!animar) {
-    if (doc.classList.contains("tem-salao")) aoCarregar(serveMesa);
-    doc.classList.remove("js-motion", "tem-salao");
+    doc.classList.remove("js-motion");
     return;
   }
 
@@ -180,12 +196,10 @@ const CONFIG = {
     .from(".abertura [data-entra]", { opacity: 0, y: 18, duration: 0.9, stagger: 0.12 }, 0.95)
     .from(".trilho", { opacity: 0, duration: 1.2 }, 1.1);
 
-  gsap.to(brilho, { opacity: 0.82, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
+  if (calmo) entrada.progress(1);
+  else gsap.to(brilho, { opacity: 0.82, duration: 2.8, ease: "sine.inOut", yoyo: true, repeat: -1, delay: 2.6 });
 
   const camada = document.querySelector("[data-camada]");
-  const usaSalao = doc.classList.contains("tem-salao") && podeSalao();
-  if (!usaSalao) aoCarregar(serveMesa);
-  doc.classList.toggle("tem-salao", usaSalao);
 
   const avancaFoto = () => gsap.timeline({
     scrollTrigger: { trigger: "[data-abertura]", start: "top top", end: "bottom bottom", scrub: 0.8, invalidateOnRefresh: true },
@@ -213,11 +227,13 @@ const CONFIG = {
   if (usaSalao) passeio = iniciaPasseio();
   if (!usaSalao) avancaFoto();
 
+  if (calmo) poeira.mostra(false);
+
   const palcoAbertura = document.querySelector(".abertura__palco");
   const mostraAbertura = (on) => {
     palcoAbertura.style.visibility = on ? "" : "hidden";
     doc.classList.toggle("fora-da-abertura", !on);
-    poeira.mostra(on);
+    poeira.mostra(on && !calmo);
     passeio?.visivel(on);
   };
   ScrollTrigger.create({
@@ -226,7 +242,7 @@ const CONFIG = {
     onLeaveBack: () => mostraAbertura(true),
   });
 
-  const desenrola = (() => {
+  const desenrola = calmo ? null : (() => {
     const raiz = document.querySelector("[data-pergaminho]");
     const folha = raiz.querySelector(".pergaminho__folha");
     const sombra = raiz.querySelector(".pergaminho__sombra");
@@ -278,15 +294,16 @@ const CONFIG = {
       fecha: () => { gsap.killTweensOf(folga); folga.p = 0; poe(); },
     };
   })();
-  ScrollTrigger.create({ trigger: "[data-cenas]", start: "top 62%", onEnter: desenrola.abre });
-  ScrollTrigger.create({ trigger: "[data-cenas]", start: "top bottom", onLeaveBack: desenrola.fecha });
-
-  animaSecoes();
+  if (desenrola) {
+    ScrollTrigger.create({ trigger: "[data-cenas]", start: "top 62%", onEnter: desenrola.abre });
+    ScrollTrigger.create({ trigger: "[data-cenas]", start: "top bottom", onLeaveBack: desenrola.fecha });
+    animaSecoes();
+  }
 
   const palco = "(min-width: 1180px) and (min-height: 700px)";
   const mm = gsap.matchMedia();
 
-  mm.add(palco, () => {
+  if (!calmo) mm.add(palco, () => {
     doc.classList.add("cenas-ativas");
     const caixa = document.querySelector("[data-cenas]");
     const cozinha = document.querySelector(".cozinha");
@@ -368,7 +385,7 @@ const CONFIG = {
     };
   });
 
-  mm.add(`not all and ${palco}`, () => {
+  mm.add(calmo ? "all" : `not all and ${palco}`, () => {
     const parede = document.createElement("div");
     parede.className = "cozinha__parede";
     parede.append(document.querySelector(".fundo-salao").cloneNode(true));
@@ -578,10 +595,9 @@ const CONFIG = {
   }
 
   function podeSalao() {
-    const rede = navigator.connection;
-    if (!lenis || rede?.saveData || /2g|3g/.test(rede?.effectiveType || "")) return false;
-    if ((navigator.deviceMemory || 8) < 4 || (navigator.hardwareConcurrency || 8) < 4) return false;
-    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (anota.le("salao") >= 2) return false;
+    const toque = window.matchMedia("(pointer: coarse)").matches;
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !toque });
     if (!gl) return false;
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     return true;
@@ -589,15 +605,17 @@ const CONFIG = {
 
   function iniciaPasseio() {
     const abertura = document.querySelector("[data-abertura]");
-    const tela = document.querySelector("[data-tres]");
+    let tela = document.querySelector("[data-tres]");
     const toque = window.matchMedia("(pointer: coarse)").matches;
     const camera = { s: 0, abre: 0, luz: 0, pe: 0, ginga: 1, px: 0, py: 0 }, fresta = { v: 0 };
     const NOMES = ["entrada", "mesa", "pratos", "data"];
     let salao3d = null, acabou = false, naTela = true, sujo = true, lentos = 0, seguidos = 0, chama = 0, andouEm = 0, pisou = 0;
     let parada = 0, anda = null, andaAte = 0, pendente = 0, mestra = null, comeca = null, solta = false;
+    let marcos = null, corte = calmo, ritmo = 16.7, pediuEm = 0;
     gsap.ticker.lagSmoothing(400, 33);
 
     const montaMestra = (nos) => {
+      marcos = nos;
       mestra = gsap.timeline({ paused: true })
         .addLabel("entrada", 0)
         .to(camera, { abre: 1, duration: 2.3, ease: "power2.inOut" }, 0.1)
@@ -621,14 +639,15 @@ const CONFIG = {
       data: [document.querySelector(".parada--data")],
     };
     const guia = [document.querySelector(".roteiro")];
-    const sons = iniciaSom(() => ({ abre: Math.max(camera.abre, fresta.v), fundo: salao3d ? camera.s / salao3d.nos[9] : 0, fora: !naTela || window.scrollY > window.innerHeight * 0.6 }));
+    leSom = () => ({ abre: Math.max(camera.abre, fresta.v), fundo: marcos ? camera.s / marcos[9] : 0, fora: !naTela || window.scrollY > window.innerHeight * 0.6 });
+    const sobe = calmo ? 0 : 1;
     const some = (el, d) => {
       el.inert = true;
-      gsap.to(el, { opacity: 0.003, y: el.matches("[data-scrim]") ? 0 : -18 * d, duration: 0.4, ease: "power2.in", overwrite: true });
+      gsap.to(el, { opacity: 0.003, y: el.matches("[data-scrim]") ? 0 : -18 * d * sobe, duration: 0.4, ease: "power2.in", overwrite: true });
     };
     const surge = (el, d, espera) => {
       gsap.killTweensOf(el);
-      gsap.set(el, { y: el.matches("[data-scrim]") ? 0 : 26 * d });
+      gsap.set(el, { y: el.matches("[data-scrim]") ? 0 : 26 * d * sobe });
       gsap.to(el, { opacity: 1, y: 0, duration: 0.7, delay: espera, ease: "power3.out", onStart: () => { el.inert = false; } });
     };
     const mostra = (nome, d, espera) => {
@@ -649,7 +668,7 @@ const CONFIG = {
     veu.className = "abertura__veu";
     veu.setAttribute("aria-hidden", "true");
     document.querySelector("[data-poeira]").after(veu);
-    const lugares = () => [0, salao3d.nos[3], salao3d.nos[4], salao3d.nos[9]];
+    const lugares = () => [0, marcos[3], marcos[4], marcos[9]];
     const firma = (n) => {
       solta = false;
       mestra.time(mestra.labels[NOMES[n]]);
@@ -673,12 +692,24 @@ const CONFIG = {
     };
     const irPara = (n) => {
       if (n < 0 || n >= NOMES.length || (n === parada && !pendente)) return;
-      if (!mestra) { pendente = n; doc.classList.add("salao-espera"); comeca(); return; }
+      if (!mestra) {
+        if (pendente && performance.now() - pediuEm > 6000) {
+          pendente = 0;
+          doc.classList.remove("salao-espera");
+          rola(destino("#cozinha"), { duration: 1.25 });
+          return;
+        }
+        if (!pendente) pediuEm = performance.now();
+        pendente = n;
+        doc.classList.add("salao-espera");
+        comeca();
+        return;
+      }
       const agora = mestra.time(), alvo = mestra.labels[NOMES[n]];
       const d = n < parada ? -1 : 1;
       anda?.kill();
       if (camera.abre < 0.05 && n > 0) sons.porta();
-      const pula = n === 0 || camera.s - lugares()[n] > 6;
+      const pula = corte || n === 0 || camera.s - lugares()[n] > 6;
       if (!pula && veu.style.opacity > 0) gsap.to(veu, { opacity: 0, duration: 0.3 });
       const livre = pula ? corta(n) : solta || d < 0 ? recua(n) : null;
       const dura = livre ? livre.duration() : Math.max(0.6, (alvo - agora) / (n - parada > 1 ? 1.7 : 1));
@@ -845,6 +876,7 @@ const CONFIG = {
       if (e.s !== camera.s || e.abre !== abre || e.luz !== camera.luz || e.px !== camera.px || e.py !== camera.py) sujo = true;
       if (!sujo) {
         seguidos = 0;
+        ritmo += (Math.min(passou, 50) - ritmo) * 0.04;
         if (camera.abre > 0.5 && t - chama > (toque ? 0.08 : 0.05) && (!toque || t - andouEm < 45)) {
           chama = t;
           salao3d.comum.uHora.value = t;
@@ -864,10 +896,10 @@ const CONFIG = {
       seguidos += 1;
       if (seguidos < 20) return;
       lentos = lentos * 0.94 + Math.min(passou, 60) * 0.06;
-      if (lentos > 24 && e.dpr > 0.8) {
+      if (lentos > Math.max(24, ritmo * 1.35) && e.dpr > 0.8) {
         salao3d.mede(e.l, e.a, Math.max(0.8, e.dpr * 0.85));
         salao3d.desenha();
-        lentos = 16;
+        lentos = Math.min(ritmo, 20);
         seguidos = 0;
       }
     };
@@ -877,7 +909,9 @@ const CONFIG = {
       acabou = true;
       const y = window.scrollY, antes = abertura.offsetHeight;
       ouve(false);
-      sons.cala();
+      leSom = somDeFora;
+      vez += 1;
+      anota.poe("salao", 0);
       anda?.kill();
       clearTimeout(limite);
       veu.remove();
@@ -885,48 +919,122 @@ const CONFIG = {
       gsap.killTweensOf([conteudo, ...textos.entrada]);
       textos.entrada.forEach((el) => { el.inert = false; });
       gsap.set(textos.entrada, { clearProps: "opacity,transform,visibility" });
-      doc.classList.remove("tem-salao", "salao-pronto", "salao-espera");
+      doc.classList.remove("tem-salao", "salao-pronto", "salao-espera", "salao-refaz", "na-porta");
+      if (calmo) doc.classList.remove("js-motion");
       gsap.ticker.lagSmoothing(0);
       const encolheu = antes - abertura.offsetHeight;
       gsap.ticker.remove(quadro);
       window.removeEventListener("resize", mede);
       salao3d = null;
-      avancaFoto();
+      if (!calmo) avancaFoto();
       ScrollTrigger.refresh();
       lenis.scrollTo(y > antes - window.innerHeight ? y - encolheu : 0, { immediate: true, force: true });
     };
 
-    let limite = 0;
+    let limite = 0, vez = 0, faltas = 0, quedas = 0, caiuEm = -1e6;
+    const rede = navigator.connection, poupa = rede?.saveData || /2g/.test(rede?.effectiveType || "");
+    const memoria = navigator.deviceMemory || 8;
+    const traz = async (href) => {
+      const r = await fetch(href);
+      if (!r.ok) throw new Error(`${href} ${r.status}`);
+      await r.arrayBuffer();
+    };
+    const joga = (velho) => { try { velho?.descarta(); } catch (erro) { console.warn(erro); } };
+    const recomeca = (espera) => {
+      const minha = ++vez, velha = tela;
+      tela = velha.cloneNode();
+      velha.replaceWith(tela);
+      velha.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+      const vai = () => {
+        if (minha !== vez || acabou) return;
+        if (document.hidden) document.addEventListener("visibilitychange", vai, { once: true });
+        else carrega();
+      };
+      setTimeout(vai, espera);
+    };
+    const refaz = () => {
+      const velho = salao3d, agora = performance.now();
+      quedas = agora - caiuEm > 60000 ? 1 : quedas + 1;
+      caiuEm = agora;
+      salao3d = null;
+      gsap.ticker.remove(quadro);
+      window.removeEventListener("resize", mede);
+      doc.classList.remove("salao-pronto");
+      doc.classList.toggle("salao-refaz", parada > 0 || camera.s > 0.5);
+      joga(velho);
+      if (quedas > 3) desiste();
+      else recomeca(150);
+    };
     const carrega = async () => {
-      limite = setTimeout(desiste, 20000);
+      const minha = ++vez, lona = tela, passou = () => minha !== vez || acabou;
+      let novo = null;
+      lona.addEventListener("webglcontextlost", () => { if (!passou()) refaz(); }, { once: true });
+      clearTimeout(limite);
+      limite = setTimeout(desiste, 120000);
+      anota.poe("salao", anota.le("salao") + 1);
       try {
-        const { criaSalao } = await import("./salao.js?v=6");
-        salao3d = await criaSalao({ canvas: tela, leve: toque, dprMax: toque ? 1.5 : 1.75 });
-        tela.addEventListener("salao-perdido", desiste, { once: true });
-        mede();
-        const ms = await salao3d.prova();
-        if (ms > 45) { salao3d.descarta(); throw new Error("aparelho lento para a cena"); }
-        if (ms > 22) salao3d.estado.dpr = Math.max(0.8, salao3d.estado.dpr * 0.8);
+        await Promise.all(["js/salao.js?v=7", "js/vendor/three-salao.min.js"].map(traz));
+        const { criaSalao } = await import("./salao.js?v=7");
+        if (passou()) return;
+        novo = await criaSalao({ canvas: lona, leve: toque, dprMax: toque ? (memoria < 4 ? 1.1 : 1.5) : 1.75 });
+        const ajusta = (dpr) => novo.mede(lona.clientWidth, lona.clientHeight, dpr);
+        ajusta(novo.estado.dpr);
+        let ms = passou() ? 0 : await novo.prova();
+        while (ms > 26 && novo.estado.dpr > 0.8 && !passou()) {
+          ajusta(Math.max(0.8, novo.estado.dpr * Math.min(0.85, Math.sqrt(22 / ms))));
+          ms = await novo.prova();
+        }
+        if (passou()) { joga(novo); return; }
+        if (ms > 400) throw Object.assign(new Error("aparelho lento para a cena"), { definitivo: true });
+        clearTimeout(limite);
+        corte = calmo || ms > 60;
+        faltas = 0;
+        salao3d = novo;
         mede();
         window.addEventListener("resize", mede);
-        if (acabou) { salao3d.descarta(); return; }
-        clearTimeout(limite);
-        Object.assign(salao3d.estado, camera);
-        salao3d.desenha();
+        Object.assign(novo.estado, camera);
+        novo.desenha();
         gsap.ticker.add(quadro);
-        montaMestra(salao3d.nos);
-        requestAnimationFrame(() => doc.classList.add("salao-pronto"));
+        if (!mestra) montaMestra(novo.nos);
+        requestAnimationFrame(() => { if (salao3d === novo) doc.classList.add("salao-pronto"); });
+        setTimeout(() => { if (salao3d === novo) doc.classList.remove("salao-refaz"); }, 800);
+        setTimeout(() => { if (salao3d === novo) anota.poe("salao", 0); }, 4000);
         if (pendente) {
           const n = pendente;
           setTimeout(() => { doc.classList.remove("salao-espera"); irPara(n); pendente = 0; }, 350);
         }
       } catch (erro) {
+        if (passou()) return;
+        joga(novo);
+        if (!erro.definitivo && faltas < 3 && !/webgl/i.test(erro.message)) {
+          faltas += 1;
+          anota.poe("salao", 0);
+          recomeca(1500 * 2 ** (faltas - 1));
+          return;
+        }
         console.warn("Salão 3D indisponível, a página segue com a foto.", erro);
         desiste();
       }
     };
+    window.addEventListener("pagehide", () => anota.poe("salao", 0));
+
+    if (calmo || doc.classList.contains("com-movimento")) {
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "movimento";
+      botao.textContent = calmo ? "Ativar movimento" : "Reduzir movimento";
+      botao.addEventListener("click", () => {
+        try {
+          if (calmo) localStorage.setItem("movimento", "sim");
+          else localStorage.removeItem("movimento");
+        } catch (erro) { console.warn(erro); }
+        window.location.reload();
+      });
+      document.querySelector(".paradas__nota").append(botao);
+    }
+
     entrada.timeScale(1.25);
-    aoCarregar(() => ["js/salao.js?v=6", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=6", "assets/3d/luz_frente_f.webp?v=6", "assets/3d/luz_moveis.webp?v=6"].forEach((href) => {
+    if (!poupa) aoCarregar(() => ["js/salao.js?v=7", "js/vendor/three-salao.min.js", "assets/3d/salao.glb?v=7", "assets/3d/luz_frente_f.webp?v=7", "assets/3d/luz_moveis.webp?v=7"].forEach((href) => {
       document.head.append(Object.assign(document.createElement("link"), { rel: "prefetch", href }));
     }));
     let pediu = false;
@@ -935,11 +1043,12 @@ const CONFIG = {
       pediu = true;
       carrega();
     };
-    entrada.call(() => aoCarregar(comeca), null, 2.05);
+    if (calmo && !poupa) aoCarregar(() => setTimeout(comeca, 300));
+    else if (!poupa) entrada.call(() => aoCarregar(comeca), null, 2.05);
 
     const encosta = (v) => { if (parada === 0) gsap.to(fresta, { v, duration: v ? 0.7 : 0.45, ease: v ? "power2.out" : "power2.in", overwrite: true }); };
     const pe = document.querySelector(".abertura__rolagem");
-    if (!toque) {
+    if (!toque && !calmo) {
       pe.addEventListener("pointerenter", () => encosta(0.09));
       pe.addEventListener("pointerleave", () => encosta(0));
       const px = gsap.quickTo(camera, "px", { duration: 1.4, ease: "power3.out" });
@@ -1000,7 +1109,6 @@ const CONFIG = {
     return {
       porta() { if (ligado) motor?.porta(); },
       passo() { if (ligado) motor?.passo(); },
-      cala() { if (ligado) muda(false); },
     };
   }
 
@@ -1125,7 +1233,7 @@ function iniciaCardapio() {
     });
     grade.setAttribute("aria-labelledby", botoesAba[i].id);
     grade.querySelectorAll(".prato").forEach((c) => { c.hidden = Number(c.dataset.cat) !== i; });
-    if (animar && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (animar && !poucoMovimento()) {
       grade.classList.remove("is-trocando");
       void grade.offsetWidth;
       grade.classList.add("is-trocando");
@@ -1169,7 +1277,7 @@ function iniciaCardapio() {
   const botao = document.querySelector("[data-escolha-botao]");
   const corpo = document.querySelector("[data-escolha-corpo]");
   const conta = document.querySelector("[data-escolha-conta]");
-  const reduz = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduz = poucoMovimento();
   const alterna = (abrir) => {
     botao.setAttribute("aria-expanded", String(abrir));
     corpo.classList.toggle("is-aberto", abrir);
@@ -1239,9 +1347,16 @@ function iniciaPedido() {
   const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   form.data.min = iso(hoje);
 
+  const datas = [...document.querySelectorAll(".quando input")];
+  const marcaVazias = () => datas.forEach((c) => c.parentElement.classList.toggle("is-vazio", !c.value && !c.validity.badInput));
+  datas.forEach((c) => ["input", "change", "blur"].forEach((ev) => c.addEventListener(ev, marcaVazias)));
+  window.addEventListener("pageshow", marcaVazias);
+  marcaVazias();
+
   const regras = {
     tipo: (v) => v !== "",
     data: (v) => v !== "" && v >= form.data.min,
+    horario: (v) => v !== "",
     pessoas: (v) => Number(v) >= 10 && Number(v) <= 2000,
   };
   const marca = (nome, ok) => {
@@ -1274,6 +1389,7 @@ function iniciaPedido() {
       "Olá! Gostaria de um orçamento com a Colunas & Sabores.",
       `Tipo de encontro: ${form.tipo.value}`,
       `Data prevista: ${d}/${m}/${a}`,
+      `Horário de servir: ${form.horario.value}`,
       `Pessoas: ${form.pessoas.value}`,
     ];
     const pratos = pratosEscolhidos();

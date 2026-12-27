@@ -10,6 +10,7 @@ Abrir com qualquer servidor estático (ex.: `python -m http.server`) e acessar `
 - `css/style.css` — tokens de cor, tipografia (EB Garamond + Lato) e layout
 - `js/main.js` — configuração do WhatsApp, animações e formulário
 - `js/salao.js` — o salão em 3D: luz que acende conforme a pessoa entra, porta, câmera e passos
+- O salão abre em qualquer celular com WebGL 2. Com "Reduzir Movimento" ligado no aparelho, a troca de parada é por corte e há um botão "Ativar movimento"; com economia de dados, ele só baixa quando a pessoa entra. O som não depende do salão.
 - `js/som.js` e `assets/som/` — piano ao fundo, conversa, porta, passos e taças; só baixa quando a pessoa liga o som.
   Os sons foram sintetizados para este projeto, sem gravação de terceiros
 - `assets/img/` — imagens otimizadas (webp + jpg de reserva)
