@@ -18,6 +18,8 @@ const CONFIG = {
         { nome: "Frango ao molho de mostarda", desc: "Peito grelhado com molho cremoso", foto: "assets/img/prato-frango" },
         { nome: "Lombo com abacaxi", desc: "Assado lentamente, abacaxi caramelizado", foto: "assets/img/prato-lombo" },
         { nome: "Peixe ao molho de alcaparras", desc: "Filé grelhado na manteiga", foto: "assets/img/prato-peixe" },
+        { nome: "Arroz carreteiro", desc: "Com charque desfiado e cebolinha", foto: "assets/img/prato-carreteiro" },
+        { nome: "Massa à bolonhesa ou 4 queijos", desc: "O molho se escolhe na conversa", foto: "assets/img/prato-massa" },
       ],
     },
     {
