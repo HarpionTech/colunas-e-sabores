@@ -1066,7 +1066,26 @@ const anota = {
 
   function iniciaSom(le) {
     const botoes = [...document.querySelectorAll("[data-som]")];
-    let ctx = null, motor = null, ligado = false, relogio = 0, sono = 0;
+    let ctx = null, motor = null, ligado = false, relogio = 0, sono = 0, mudo = null;
+    const celular = window.matchMedia("(pointer: coarse)").matches;
+    const comoMusica = (sim) => {
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = sim ? "playback" : "auto"; } catch (erro) { console.warn(erro); }
+        return;
+      }
+      if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return;
+      if (!mudo && sim) {
+        const onda = new Uint8Array(8044).fill(128), v = new DataView(onda.buffer);
+        [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([i, n]) => v.setUint32(i, n));
+        [[4, 8036], [16, 16], [24, 8000], [28, 8000], [40, 8000]].forEach(([i, n]) => v.setUint32(i, n, true));
+        [[20, 1], [22, 1], [32, 1], [34, 8]].forEach(([i, n]) => v.setUint16(i, n, true));
+        mudo = new Audio(URL.createObjectURL(new Blob([onda], { type: "audio/wav" })));
+        mudo.loop = true;
+      }
+      if (sim) mudo.play().catch((erro) => console.warn(erro));
+      else mudo?.pause();
+    };
+    const acorda = () => { if (ligado && ctx && !document.hidden && ctx.state !== "running") ctx.resume(); };
     const pinta = () => botoes.forEach((b) => {
       b.setAttribute("aria-pressed", String(ligado));
       b.setAttribute("aria-label", ligado ? "Desligar o som do salão" : "Ligar o som do salão");
@@ -1079,6 +1098,7 @@ const anota = {
       clearInterval(relogio);
       if (!ctx || !motor) return;
       if (ligado && !document.hidden) {
+        comoMusica(true);
         ctx.resume();
         motor.ajusta(le());
         motor.volume(1);
@@ -1086,21 +1106,26 @@ const anota = {
         return;
       }
       motor.volume(0);
-      sono = setTimeout(() => ctx.suspend(), document.hidden ? 0 : 900);
+      sono = setTimeout(() => {
+        ctx.suspend();
+        comoMusica(false);
+      }, document.hidden ? 0 : 900);
     };
     const muda = async (sim) => {
       ligado = sim;
       pinta();
       if (sim && !ctx) {
         try {
+          comoMusica(true);
           ctx = new (window.AudioContext || window.webkitAudioContext)();
           ctx.resume();
-          motor = await (await import("./som.js?v=6")).criaSom(ctx);
+          motor = await (await import("./som.js?v=7")).criaSom(ctx, celular);
         } catch (erro) {
           console.warn("Som do salão indisponível.", erro);
           ctx?.close();
           ctx = null;
           ligado = false;
+          comoMusica(false);
         }
         pinta();
       }
@@ -1108,6 +1133,7 @@ const anota = {
     };
     botoes.forEach((b) => b.addEventListener("click", () => muda(!ligado)));
     document.addEventListener("visibilitychange", acerta);
+    ["pointerup", "touchend", "keydown"].forEach((gesto) => window.addEventListener(gesto, acorda, { passive: true }));
     return {
       porta() { if (ligado) motor?.porta(); },
       passo() { if (ligado) motor?.passo(); },
